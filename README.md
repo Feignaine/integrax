@@ -3,11 +3,12 @@
 </p>
 
 <h1 align="center">Integrax</h1>
-<p align="center"><b>Pencatat pemasukan, pengeluaran & cashflow untuk Android, dengan pembaca notifikasi bank.</b><br>
+<p align="center"><b>Pencatat pemasukan, pengeluaran & cashflow untuk Android & iPhone, dengan pembaca notifikasi bank.</b><br>
 100% offline: semua data tersimpan di HP-mu, tanpa akun, tanpa server, tanpa iklan.</p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>⬇️ Unduh APK terbaru</b></a>
+  <a href="https://feignaine.github.io/integrax-android/"><b>⬇️ Halaman download</b></a> ·
+  <a href="https://feignaine.github.io/integrax-android/app/"><b>📱 Versi iPhone (web)</b></a>
 </p>
 
 ---
@@ -44,6 +45,11 @@
 
 Kebutuhan: Android 8.0 atau lebih baru.
 
+**iPhone / iPad:** buka **[feignaine.github.io/integrax-android/app](https://feignaine.github.io/integrax-android/app/)**
+di Safari, lalu **Bagikan → Tambahkan ke Layar Utama**. Setelah dibuka sekali, aplikasinya jalan tanpa internet.
+Bedanya dengan Android: notifikasi bank dimasukkan lewat salin–tempel (tidak ada menu "Bagikan → Integrax"),
+dan tidak ada backup otomatis harian, jadi rutin **Backup** manual dari Pengaturan.
+
 ## Privasi
 
 - Tidak ada login, akun, analitik, atau iklan. Data keuangan **tidak pernah dikirim ke mana pun**. Semua
@@ -63,6 +69,8 @@ berjalan **di dalam aplikasi**:
 core/            tampilan (public/), logika & parser notifikasi bank (src/), tes parser
 src/entry.js     server lokal di dalam aplikasi, penyimpanan, backup, bagikan → Integrax
 src/shims/       pengganti modul Node (express, node:sqlite, fs, crypto) untuk Android
+build-web.js     versi web offline (PWA): manifest + service worker
+docs/            halaman download + docs/app (hasil npm run web) untuk GitHub Pages
 android/         proyek Android (ikon adaptif, plugin ShareIn untuk menu Bagikan)
 ```
 
@@ -72,6 +80,7 @@ Build:
 npm ci
 npm test            # tes parser notifikasi bank
 npm run apk         # -> dist/Integrax-<versi>.apk
+npm run web         # -> docs/app (versi web/iPhone, ditayangkan GitHub Pages)
 ```
 
 Kebutuhan build:

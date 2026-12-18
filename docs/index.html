@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Integrax — Download untuk Android</title>
+<title>Integrax — Download untuk Android &amp; iPhone</title>
 <meta name="description" content="Integrax: catat pemasukan, pengeluaran & cashflow. Gratis, offline, data tersimpan di HP kamu.">
 <meta property="og:title" content="Integrax — Money tracker offline">
 <meta property="og:description" content="Catat pemasukan, pengeluaran, budget & notifikasi bank. Gratis, tanpa akun, data di HP kamu.">
@@ -23,6 +23,9 @@
     background:linear-gradient(135deg,var(--a),#4361F6 55%,var(--b));color:#fff;font-weight:700;
     font-size:18px;text-decoration:none;box-shadow:0 10px 28px rgba(67,97,246,.4)}
   .dl:active{transform:scale(.98)}
+  .btns{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .dl.ios{background:#14142b;box-shadow:0 10px 28px rgba(20,20,43,.25)}
+  .dl{min-width:250px;justify-content:center}
   .meta{color:var(--m);font-size:13px;margin-top:10px}
   .feat{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 0;text-align:left}
   .feat div{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(20,20,43,.06);font-size:14px;line-height:1.4}
@@ -41,11 +44,17 @@
   <h1>Integrax</h1>
   <p class="tag">Catat pemasukan, pengeluaran &amp; cashflow dengan simpel.<br>Gratis, tanpa akun, data tersimpan di HP kamu.</p>
 
+  <div class="btns">
   <a class="dl" href="https://github.com/Feignaine/integrax-android/releases/latest/download/Integrax.apk">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
-    Download APK
+    Download APK (Android)
   </a>
-  <div class="meta">Android 8.0+ · ±1,7 MB · versi 1.0</div>
+  <a class="dl ios" href="app/">
+    <svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>
+    Buka di iPhone
+  </a>
+  </div>
+  <div class="meta">Android 8.0+ · ±1,7 MB · versi 1.0 &nbsp;|&nbsp; iPhone/iPad: lewat Safari, tanpa App Store</div>
 
   <section class="feat">
     <div><b>💸 Transaksi</b>Pemasukan, pengeluaran, transfer antar rekening.</div>
@@ -57,13 +66,23 @@
   </section>
 
   <details open>
-    <summary>Cara pasang</summary>
+    <summary>Cara pasang di Android</summary>
     <ol>
       <li>Tekan <b>Download APK</b> di atas.</li>
       <li>Buka file <b>Integrax.apk</b> dari notifikasi / folder Download.</li>
       <li>Kalau muncul peringatan, izinkan <b>“Instal aplikasi tidak dikenal”</b> untuk browser kamu.</li>
       <li>Tekan <b>Instal</b>. Kalau Play Protect bertanya, pilih <b>“Tetap instal”</b> (aplikasi belum di Play Store).</li>
     </ol>
+  </details>
+  <details>
+    <summary>Cara pasang di iPhone / iPad</summary>
+    <ol>
+      <li>Buka halaman ini di <b>Safari</b>, lalu tekan <b>Buka di iPhone</b>.</li>
+      <li>Tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
+      <li>Pilih <b>Tambahkan ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
+      <li>Buka Integrax dari ikon di layar utama. Setelah itu tetap jalan tanpa internet.</li>
+    </ol>
+    <p style="line-height:1.6;color:#333;margin:8px 0 0">Catatan iPhone: notifikasi bank dimasukkan dengan <b>Salin → Tempel</b> (menu “Bagikan → Integrax” hanya ada di Android). Data ikut terhapus kalau ikon Integrax dihapus dari layar utama, jadi rutin <b>Backup</b> dari menu Pengaturan ke iCloud Drive / WhatsApp.</p>
   </details>
   <details>
     <summary>Privasi</summary>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Integrax">
+  <!-- Integrax: tanda integral (∫) yang bersilangan menjadi "X". Ujung atas melengkung seperti ahoge,
+       ditemani kilau "kira-kira" ala anime. -->
+  <defs>
+    <linearGradient id="ix-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6A3DF7"/>
+      <stop offset="0.55" stop-color="#4361F6"/>
+      <stop offset="1" stop-color="#00C2FF"/>
+    </linearGradient>
+    <radialGradient id="ix-glow" cx="0.25" cy="0.18" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="120" fill="url(#ix-bg)"/>
+  <rect width="512" height="512" rx="120" fill="url(#ix-glow)"/>
+
+  <!-- lengan "X" yang lewat di belakang integral -->
+  <g fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="round" stroke-opacity="0.82">
+    <path d="M140 150 L198 204"/>
+    <path d="M318 318 L374 370"/>
+  </g>
+
+  <!-- integral dengan ujung "ahoge" -->
+  <path d="M142 358 C150 402 206 412 226 360 L288 160 C300 118 346 104 372 128 C392 146 382 178 354 170"
+        fill="none" stroke="#ffffff" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- kilau kira-kira -->
+  <path d="M408 214 Q408 246 440 246 Q408 246 408 278 Q408 246 376 246 Q408 246 408 214 Z" fill="#ffffff"/>
+  <path d="M104 262 Q104 280 122 280 Q104 280 104 298 Q104 280 86 280 Q104 280 104 262 Z" fill="#ffffff" fill-opacity="0.9"/>
+  <circle cx="432" cy="306" r="7" fill="#ffffff" fill-opacity="0.75"/>
+</svg>

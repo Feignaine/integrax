@@ -39,7 +39,7 @@ const offlinePlugin = {
 
   await esbuild.build({
     entryPoints: [path.join(__dirname, 'src', 'entry.js')],
-    bundle: true, format: 'iife', platform: 'browser', target: ['chrome100'],
+    bundle: true, format: 'iife', platform: 'browser', target: ['chrome100', 'safari15'],
     outfile: path.join(WWW, 'local.js'), minify: true, sourcemap: false, legalComments: 'none',
     define: { __dirname: '"/"', 'process.env.NODE_ENV': '"production"' },
     plugins: [offlinePlugin], logLevel: 'warning',

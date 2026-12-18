@@ -7,7 +7,8 @@
     "build": "node build.js",
     "sync": "node build.js && npx cap sync android",
     "apk": "node build.js && npx cap sync android && node build-apk.js",
-    "test": "node core/test/parser.test.js"
+    "test": "node core/test/parser.test.js",
+    "web": "node build-web.js"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

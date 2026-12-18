@@ -20,6 +20,8 @@ const TX_LABEL = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Trans
 /** Versi aplikasi Android offline: data di HP, tanpa login/server (lihat mobile/). */
 const OFFLINE = !!window.INTEGRAX_OFFLINE;
 const NATIVE = () => window.IntegraxNative || null;
+/** Versi web offline (PWA, mis. iPhone): sama seperti Android tapi tanpa "Bagikan → Integrax" & backup otomatis. */
+const WEBAPP = OFFLINE && !window.IntegraxNative?.native;
 
 const state = { view: 'dashboard', user: null, month: thisMonth(), accounts: [], netWorth: {}, categories: [], banks: [], providers: {},
   txFilter: { status: 'confirmed', account: '', type: '', q: '', category: '' } };
@@ -657,7 +659,7 @@ async function offlineNotif(root) {
     <div class="card">
       <h2 style="margin-top:0">📥 Catat dari notifikasi bank</h2>
       <p class="muted small">Salin teks email / SMS / notifikasi m-banking dari ${state.banks.length} bank & e-wallet, lalu tekan <b>Tempel</b>.
-        Atau dari Gmail / aplikasi bank pilih <b>Bagikan → Integrax</b>. Nominal, bank, 4 digit kartu, merchant & kategori terbaca otomatis.</p>
+        ${WEBAPP ? '' : 'Atau dari Gmail / aplikasi bank pilih <b>Bagikan → Integrax</b>.'} Nominal, bank, 4 digit kartu, merchant & kategori terbaca otomatis.</p>
       <button class="btn primary wide" id="n-paste" style="margin-top:4px">📋 Tempel dari clipboard</button>
       <label>Teks notifikasi</label>
       <textarea id="p-text" rows="6" placeholder="mis. BCA: Transaksi Debit Rp 250.000,00 di TOKOPEDIA kartu **1234">${esc(shared)}</textarea>
@@ -671,7 +673,7 @@ async function offlineNotif(root) {
     <div class="card" style="margin-top:14px" id="review-card"><h2>🧾 Perlu review</h2><div id="review"></div></div>
     <div class="card" style="margin-top:14px"><h2>💡 Tips</h2>
       <ul class="muted small" style="padding-left:18px;margin:0">
-        <li>Di Gmail: buka email bank → ⋮ → <b>Teruskan</b> tidak perlu; cukup tekan lama teks → Salin, atau ⋮ → <b>Bagikan</b>.</li>
+        <li>${WEBAPP ? 'Di Gmail / notifikasi: tekan lama teks → <b>Salin</b>, lalu buka Integrax → <b>Tempel</b>.' : 'Di Gmail: buka email bank → ⋮ → <b>Teruskan</b> tidak perlu; cukup tekan lama teks → Salin, atau ⋮ → <b>Bagikan</b>.'}</li>
         <li>Tambahkan 4 digit kartu/rekening di <b>Akun & Kartu</b> agar transaksi otomatis cocok ke akun yang benar.</li>
         <li>Tracking email otomatis penuh tersedia di versi server/VPS.</li></ul></div>`;
   const pbody = () => ({ sender: $('#p-from').value, subject: $('#p-subj').value, text: $('#p-text').value });
@@ -920,8 +922,8 @@ views.settings = async (root) => {
     </div>
     ${u.is_admin ? '<div class="card" style="margin-top:14px" id="admin"></div>' : ''}
     ${OFFLINE ? `<div class="card" style="margin-top:14px"><h2>💾 Backup & pulihkan</h2>
-      <p class="muted small">Semua data ada di HP ini. Integrax menyimpan backup otomatis harian di memori aplikasi (7 hari terakhir),
-        tapi <b>ikut terhapus bila aplikasi di-uninstall</b>. Simpan backup ke Google Drive / WhatsApp secara berkala.</p>
+      <p class="muted small">${WEBAPP ? 'Semua data ada di browser HP ini dan <b>ikut terhapus bila Integrax dihapus dari layar utama</b> atau data Safari/browser dibersihkan. Simpan backup ke iCloud Drive / Google Drive / WhatsApp secara berkala.'
+        : 'Semua data ada di HP ini. Integrax menyimpan backup otomatis harian di memori aplikasi (7 hari terakhir),\n        tapi <b>ikut terhapus bila aplikasi di-uninstall</b>. Simpan backup ke Google Drive / WhatsApp secara berkala.'}</p>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn primary" id="bk-export">⬆️ Backup sekarang</button>
         <label class="btn" style="margin:0">⬇️ Pulihkan dari file<input type="file" id="bk-import" hidden></label>

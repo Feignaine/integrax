@@ -1,0 +1,26 @@
+{
+  "name": "Integrax",
+  "short_name": "Integrax",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "description": "Catat pemasukan, pengeluaran & cashflow. Data tersimpan di HP kamu.",
+  "background_color": "#f5f6fb",
+  "theme_color": "#5b3df5",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-180.png",
+      "type": "image/png",
+      "sizes": "180x180",
+      "purpose": "any"
+    }
+  ]
+}

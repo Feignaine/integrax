@@ -102,6 +102,12 @@ async function shareFile(name, data, mime, isBase64 = false) {
     return;
   }
   const blob = new Blob([isBase64 ? unb64(data) : data], { type: mime });
+  // iPhone / browser HP: lembar "Bagikan" (Simpan ke File, iCloud, WhatsApp); kalau tidak ada, unduh biasa
+  const file = new File([blob], name, { type: mime });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; }
+  }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   document.body.append(a); a.click(); a.remove();
 }
