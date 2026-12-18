@@ -1,0 +1,157 @@
+// Integrax offline: "server" berjalan di dalam aplikasi. Semua panggilan fetch('/api/...') dari app.js
+// dilayani oleh server.js yang sama (dibundel), dengan SQLite (sql.js) yang disimpan di HP.
+import initSqlJs from 'sql.js';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { Clipboard } from '@capacitor/clipboard';
+import { App } from '@capacitor/app';
+
+globalThis.process = globalThis.process || { env: {}, versions: {} };
+const NATIVE = Capacitor.isNativePlatform();
+const ShareIn = NATIVE ? registerPlugin('ShareIn') : null;
+
+// ------------------------------------------------------------ penyimpanan (IndexedDB)
+const idb = () => new Promise((ok, fail) => {
+  const r = indexedDB.open('integrax', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+});
+async function idbGet(key) {
+  const d = await idb();
+  return new Promise((ok, fail) => { const q = d.transaction('kv').objectStore('kv').get(key); q.onsuccess = () => ok(q.result); q.onerror = () => fail(q.error); });
+}
+async function idbSet(key, val) {
+  const d = await idb();
+  return new Promise((ok, fail) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(val, key); t.oncomplete = ok; t.onerror = () => fail(t.error); });
+}
+
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const today = () => new Date().toISOString().slice(0, 10).replace(/-/g, '');
+
+let SQL, app, store;
+const ready = (async () => {
+  try { await navigator.storage?.persist?.(); } catch {}
+  SQL = await initSqlJs({ locateFile: () => 'sql-wasm-browser.wasm' });
+  globalThis.__INTEGRAX_SQL = SQL;
+  let bytes = await idbGet('db');
+  if (!bytes && NATIVE) bytes = await latestAutoBackup();   // IndexedDB hilang? pulihkan dari backup otomatis
+  globalThis.__INTEGRAX_BYTES = bytes || undefined;
+  require('@core/server.js');
+  app = globalThis.__INTEGRAX_APP;
+  store = require('@core/src/db');
+  if (!store.one('SELECT 1 FROM users WHERE id=1')) {
+    store.run("INSERT INTO users(id,email,name,pw_hash,pw_salt,is_admin) VALUES(1,'','Saya','-','-',0)");
+  }
+  store.initUserData(1, true);
+  await save(true);
+})();
+
+// ------------------------------------------------------------ simpan otomatis + backup harian di memori internal HP
+let saveTimer = null;
+async function save(force = false) {
+  const db = globalThis.__INTEGRAX_DB;
+  if (!db || (!db.dirty && !force)) return;
+  db.dirty = false;
+  const bytes = db.bytes();
+  await idbSet('db', bytes);
+  if (NATIVE) await autoBackup(bytes).catch(() => {});
+}
+const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => save().catch(console.error), 250); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) save().catch(() => {}); });
+if (NATIVE) App.addListener('pause', () => save().catch(() => {}));
+
+async function autoBackup(bytes) {
+  const name = `backups/integrax-${today()}.db`;
+  await Filesystem.writeFile({ path: name, directory: Directory.Data, data: b64(bytes), recursive: true });
+  const { files } = await Filesystem.readdir({ path: 'backups', directory: Directory.Data });
+  const old = files.map((f) => f.name).filter((n) => /^integrax-\d{8}\.db$/.test(n)).sort().reverse().slice(7);
+  for (const n of old) await Filesystem.deleteFile({ path: 'backups/' + n, directory: Directory.Data });
+}
+async function latestAutoBackup() {
+  try {
+    const { files } = await Filesystem.readdir({ path: 'backups', directory: Directory.Data });
+    const last = files.map((f) => f.name).filter((n) => /^integrax-\d{8}\.db$/.test(n)).sort().pop();
+    if (!last) return null;
+    const { data } = await Filesystem.readFile({ path: 'backups/' + last, directory: Directory.Data });
+    return unb64(data);
+  } catch { return null; }
+}
+
+// ------------------------------------------------------------ cegat fetch('/api/...')
+const origFetch = window.fetch.bind(window);
+window.fetch = async (input, init = {}) => {
+  const url = typeof input === 'string' ? input : input.url;
+  const u = new URL(url, location.href);
+  if (u.origin !== location.origin || !u.pathname.startsWith('/api/')) return origFetch(input, init);
+  await ready;
+  const method = String(init.method || 'GET').toUpperCase();
+  let body = {};
+  if (init.body) { try { body = JSON.parse(init.body); } catch {} }
+  const out = await app.handle({ method, url: u.pathname + u.search, headers: init.headers || {}, body });
+  if (method !== 'GET') scheduleSave();
+  return new Response(out.body ?? '', { status: out.status, headers: out.headers });
+};
+
+// ------------------------------------------------------------ fitur HP untuk app.js
+async function shareFile(name, data, mime, isBase64 = false) {
+  if (NATIVE) {
+    const r = await Filesystem.writeFile({ path: name, directory: Directory.Cache, data: isBase64 ? data : b64(new TextEncoder().encode(data)) });
+    await Share.share({ title: name, files: [r.uri], dialogTitle: 'Simpan / kirim ' + name });
+    return;
+  }
+  const blob = new Blob([isBase64 ? unb64(data) : data], { type: mime });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+
+/** Periksa file backup: harus database Integrax yang sah. */
+function checkBackup(bytes) {
+  const head = new TextDecoder().decode(bytes.subarray(0, 15));
+  if (head !== 'SQLite format 3') throw new Error('File ini bukan backup Integrax');
+  const d = new SQL.Database(bytes);
+  try {
+    const t = d.exec("SELECT name FROM sqlite_master WHERE type='table'")[0]?.values.flat() || [];
+    for (const need of ['transactions', 'accounts', 'categories']) if (!t.includes(need)) throw new Error('File ini bukan backup Integrax');
+    const n = d.exec('SELECT COUNT(*) FROM transactions')[0].values[0][0];
+    const a = d.exec('SELECT COUNT(*) FROM accounts')[0].values[0][0];
+    return { transactions: n, accounts: a };
+  } finally { d.close(); }
+}
+
+window.IntegraxNative = {
+  native: NATIVE,
+  async exportBackup() {
+    await ready; await save(true);
+    const bytes = globalThis.__INTEGRAX_DB.bytes();
+    await shareFile(`integrax-backup-${today()}.db`, b64(bytes), 'application/x-sqlite3', true);
+  },
+  /** Kembalikan ringkasan isi backup tanpa menerapkannya (untuk konfirmasi). */
+  async inspectBackup(file) { await ready; return checkBackup(new Uint8Array(await file.arrayBuffer())); },
+  async restoreBackup(file) {
+    await ready;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    checkBackup(bytes);
+    await save(true);
+    if (NATIVE) {   // simpan data sekarang dulu, jaga-jaga
+      await Filesystem.writeFile({ path: `backups/sebelum-pulihkan-${Date.now()}.db`, directory: Directory.Data,
+        data: b64(globalThis.__INTEGRAX_DB.bytes()), recursive: true }).catch(() => {});
+    }
+    await idbSet('db', bytes);
+    location.reload();
+  },
+  async shareText(name, text, mime = 'text/plain') { await shareFile(name, text, mime); },
+  async readClipboard() {
+    if (NATIVE) { const r = await Clipboard.read(); return r.type?.startsWith('text') || !r.type ? String(r.value || '') : ''; }
+    return navigator.clipboard?.readText ? navigator.clipboard.readText() : '';
+  },
+  /** Teks yang dibagikan dari aplikasi lain (Gmail, m-banking, SMS) lewat menu "Bagikan". */
+  async onShared(cb) {
+    if (!ShareIn) return;
+    ShareIn.addListener('shared', (d) => d?.text && cb(d.text, d.subject || ''));
+    const p = await ShareIn.getPending().catch(() => null);
+    if (p?.text) cb(p.text, p.subject || '');
+  },
+};
+window.INTEGRAX_OFFLINE = true;

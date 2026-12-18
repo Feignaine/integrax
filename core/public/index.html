@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#5b3df5" />
+  <meta name="description" content="Integrax — catat pemasukan, pengeluaran & cashflow otomatis dari email bank." />
+  <title>Integrax</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="locked">
+  <header class="topbar">
+    <a class="brand" href="#" onclick="show('dashboard');return false" aria-label="Integrax">
+      <img src="logo.svg" alt="" width="30" height="30"><span class="wordmark">integra<b>x</b></span>
+    </a>
+    <nav class="tabs" id="tabs">
+      <button data-view="dashboard" class="active">🏠 <span>Beranda</span></button>
+      <button data-view="transactions">📋 <span>Transaksi</span></button>
+      <button data-view="budget">🎯 <span>Budget</span></button>
+      <button data-view="accounts">🏦 <span>Akun & Kartu</span></button>
+      <button data-view="email">✉️ <span>Email Bank</span></button>
+      <button data-view="settings">⚙️ <span>Pengaturan</span></button>
+    </nav>
+    <div class="topright">
+      <button class="userchip" id="userchip" title="Profil & pengaturan"></button>
+      <button class="logout" id="logout" title="Keluar" aria-label="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg></button>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <button class="fab" id="fab" title="Tambah transaksi">＋</button>
+
+  <dialog id="modal"><form method="dialog" id="modal-form"></form></dialog>
+  <div id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

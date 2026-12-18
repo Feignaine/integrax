@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Integrax</string>
+    <string name="title_activity_main">Integrax</string>
+    <string name="package_name">id.integrax.app</string>
+    <string name="custom_url_scheme">id.integrax.app</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tanda Integrax (integral + X + kilau). Viewport 768 = logo 512 di tengah zona aman ikon adaptif. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="768" android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:pathData="M140,150 L198,204" android:strokeColor="#D1FFFFFF" android:strokeWidth="54" android:strokeLineCap="round"/>
+        <path android:pathData="M318,318 L374,370" android:strokeColor="#D1FFFFFF" android:strokeWidth="54" android:strokeLineCap="round"/>
+        <path android:pathData="M142,358 C150,402 206,412 226,360 L288,160 C300,118 346,104 372,128 C392,146 382,178 354,170"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="60" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M408,214 Q408,246 440,246 Q408,246 408,278 Q408,246 376,246 Q408,246 408,214 Z" android:fillColor="#FFFFFFFF"/>
+        <path android:pathData="M104,262 Q104,280 122,280 Q104,280 104,298 Q104,280 86,280 Q104,280 104,262 Z" android:fillColor="#E6FFFFFF"/>
+        <path android:pathData="M425,306 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" android:fillColor="#BFFFFFFF"/>
+    </group>
+</vector>
