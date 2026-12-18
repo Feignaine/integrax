@@ -14,7 +14,7 @@ execFileSync(process.execPath, [path.join(__dirname, 'build.js')], { stdio: 'inh
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(WWW, OUT, { recursive: true });
 
-// manifest: alamat relatif agar jalan di sub-folder (mis. /integrax-android/app/)
+// manifest: alamat relatif agar jalan di sub-folder (mis. /integrax/app/)
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
   name: 'Integrax', short_name: 'Integrax', id: './', start_url: './', scope: './', display: 'standalone',
   description: 'Catat pemasukan, pengeluaran & cashflow. Data tersimpan di HP kamu.',

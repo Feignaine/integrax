@@ -7,8 +7,8 @@
 100% offline: semua data tersimpan di HP-mu, tanpa akun, tanpa server, tanpa iklan.</p>
 
 <p align="center">
-  <a href="https://feignaine.github.io/integrax-android/"><b>⬇️ Halaman download</b></a> ·
-  <a href="https://feignaine.github.io/integrax-android/app/"><b>📱 Versi iPhone (web)</b></a>
+  <a href="https://feignaine.github.io/integrax/"><b>⬇️ Halaman download</b></a> ·
+  <a href="https://feignaine.github.io/integrax/app/"><b>📱 Versi iPhone (web)</b></a>
 </p>
 
 ---
@@ -45,7 +45,7 @@
 
 Kebutuhan: Android 8.0 atau lebih baru.
 
-**iPhone / iPad:** buka **[feignaine.github.io/integrax-android/app](https://feignaine.github.io/integrax-android/app/)**
+**iPhone / iPad:** buka **[feignaine.github.io/integrax/app](https://feignaine.github.io/integrax/app/)**
 di Safari, lalu **Bagikan → Tambahkan ke Layar Utama**. Setelah dibuka sekali, aplikasinya jalan tanpa internet.
 Bedanya dengan Android: notifikasi bank dimasukkan lewat salin–tempel (tidak ada menu "Bagikan → Integrax"),
 dan tidak ada backup otomatis harian, jadi rutin **Backup** manual dari Pengaturan.

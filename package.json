@@ -1,8 +1,8 @@
 {
-  "name": "integrax-android",
+  "name": "integrax",
   "version": "1.0.0",
   "private": true,
-  "description": "Integrax offline untuk Android (data di HP, tanpa server)",
+  "description": "Integrax offline untuk Android & iPhone (data di HP, tanpa server)",
   "scripts": {
     "build": "node build.js",
     "sync": "node build.js && npx cap sync android",
