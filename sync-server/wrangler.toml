@@ -5,8 +5,8 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-# Ganti ke "Integrax <noreply@integrax.web.id>" setelah domain integrax.web.id diverifikasi di Resend.
-EMAIL_FROM = "Integrax <noreply@graxify.my.id>"
+# Domain integrax.web.id sudah diverifikasi di Resend (DKIM, SPF via send/rsend, DMARC).
+EMAIL_FROM = "Integrax <noreply@integrax.web.id>"
 
 [[d1_databases]]
 binding = "DB"

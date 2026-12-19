@@ -13,7 +13,7 @@ const SESSION_LIFETIME = 365 * 24 * 60 * 60 * 1000;
 const MAX_JSON = 12 * 1024 * 1024;  // data mentah yang dikirim perangkat
 const MAX_STORED = 1900 * 1024;     // batas satu nilai D1 (2 MB) setelah dikompres
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
-const FROM = "Integrax <noreply@graxify.my.id>";
+const FROM = "Integrax <noreply@integrax.web.id>";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
