@@ -7,8 +7,8 @@
 Jalan tanpa internet, tanpa iklan. Sinkron antar perangkat opsional: cukup masuk dengan email.</p>
 
 <p align="center">
-  <a href="https://feignaine.github.io/integrax/"><b>🌐 Website & download</b></a> ·
-  <a href="https://feignaine.github.io/integrax/app/"><b>📱 Versi web / iPhone</b></a> ·
+  <a href="https://integrax.web.id/"><b>🌐 Website & download</b></a> ·
+  <a href="https://integrax.web.id/app/"><b>📱 Versi web / iPhone</b></a> ·
   <a href="../../releases/latest"><b>⬇️ Semua file rilis</b></a>
 </p>
 
@@ -48,7 +48,7 @@ Jalan tanpa internet, tanpa iklan. Sinkron antar perangkat opsional: cukup masuk
 
 Kebutuhan: Android 8.0 atau lebih baru.
 
-**iPhone / iPad:** buka **[feignaine.github.io/integrax/app](https://feignaine.github.io/integrax/app/)**
+**iPhone / iPad:** buka **[integrax.web.id/app](https://integrax.web.id/app/)**
 di Safari, lalu **Bagikan → Tambahkan ke Layar Utama**. Setelah dibuka sekali, aplikasinya jalan tanpa internet.
 Bedanya dengan Android: notifikasi bank dimasukkan lewat salin–tempel (tidak ada menu "Bagikan → Integrax"),
 dan tidak ada backup otomatis harian, jadi rutin **Backup** manual dari Pengaturan.
