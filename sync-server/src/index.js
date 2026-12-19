@@ -296,8 +296,12 @@ async function inboxAddress(env, me, renew) {
 function gmailConfirm(mail, text) {
   const from = (mail.from && mail.from.address || "").toLowerCase();
   if (!/^forwarding-noreply@google\.com$/.test(from)) return null;
-  const all = (mail.subject || "") + "\n" + text;
-  const code = (/\(#(\d{6,12})\)/.exec(mail.subject || "") || /(?:code|kode)[^\d\n]{0,30}(\d{6,12})/i.exec(text) || [])[1] || "";
+  // isi bisa berupa HTML: buang tag dulu supaya kode & tautan terbaca
+  const plain = String(text || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ");
+  const all = (mail.subject || "") + "\n" + plain + "\n" + text;
+  const code = (/\(#(\d{6,12})\)/.exec(mail.subject || "") || /(?:code|kode)[^\d]{0,80}?(\d{6,12})\b/i.exec(plain)
+    || /(?:konfirmasi|confirmation|verifikasi|verification)[^\d]{0,120}?\b(\d{8,10})\b/i.exec(plain) || [])[1] || "";
   const link = (/https:\/\/mail(?:-settings)?\.google\.com\/mail\/[^\s<>"')]+/.exec(all) || [])[0] || "";
   const who = (/([^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,})/i.exec((mail.subject || "").replace(/forwarding-noreply@google\.com/i, "")) || [])[1] || "";
   return { code, link, who };
