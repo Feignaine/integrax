@@ -157,7 +157,7 @@ async function sendCode(env, email, code) {
     '<p style="font-size:13px;color:#5d5f7a">Berlaku 10 menit. Kalau kamu tidak sedang masuk ke Integrax, abaikan email ini.</p></div>';
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + String(env.RESEND_API_KEY).trim(), "Content-Type": "application/json" },
     body: JSON.stringify({ from: env.EMAIL_FROM || FROM, to: [email], subject: "Kode masuk Integrax: " + code, text, html }),
   });
   if (!r.ok) {
