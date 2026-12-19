@@ -4,3 +4,4 @@ android/gradlew text eol=lf
 *.png binary
 *.jar binary
 *.wasm binary
+*.cmd text eol=crlf
