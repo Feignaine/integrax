@@ -673,6 +673,8 @@ async function offlineNotif(root) {
       <label class="check"><input type="checkbox" id="n-auto" ${autoOn ? 'checked' : ''}> Langsung masuk ke catatan jika akunnya cocok</label>
       <button class="btn primary wide" id="p-save" disabled>Simpan transaksi</button>
     </div>
+    ${NATIVE()?.notif ? '<div class="card" style="margin-top:14px" id="ntf-card"></div>' : ''}
+    ${window.IntegraxImport ? '<div class="card" style="margin-top:14px" id="imp-card"></div>' : ''}
     ${CLOUD() ? '<div class="card" style="margin-top:14px" id="fwd-card"></div>' : ''}
     <div class="card" style="margin-top:14px" id="review-card"><h2>🧾 Perlu review</h2><div id="review"></div></div>
     <div class="card" style="margin-top:14px"><h2>💡 Tips</h2>
@@ -714,7 +716,167 @@ async function offlineNotif(root) {
   });
   renderReview($('#review', root));
   renderForward($('#fwd-card', root));
+  renderImport($('#imp-card', root));
+  renderNotifReader($('#ntf-card', root));
   if (shared) guard(preview);
+}
+
+// Android: catat otomatis dari notifikasi aplikasi bank / e-wallet & SMS bank.
+async function renderNotifReader(el) {
+  const n = NATIVE()?.notif;
+  if (!el || !n) return;
+  const st = await n.status().catch(() => ({ enabled: false }));
+  const recent = n.recent();
+  el.innerHTML = `<h2 style="margin-top:0">🔔 Catat dari notifikasi HP</h2>
+    ${st.enabled ? `<p class="small">✅ <b>Aktif.</b> Notifikasi transaksi dari aplikasi bank / e-wallet (BCA, Livin', BRImo, wondr, GoPay, OVO, DANA, dll.)
+        dan SMS bank otomatis dicatat. Notifikasi yang masuk saat Integrax tertutup diproses saat aplikasi dibuka.</p>
+      <p class="muted small">Hanya notifikasi berisi nominal (Rp) dari aplikasi bank / e-wallet yang dibaca; chat & aplikasi lain diabaikan.
+        Transaksi yang sama dari email & notifikasi tidak dicatat dua kali.</p>
+      <button class="btn small" id="ntf-set">Matikan / atur izin</button>`
+    : `<p class="muted small">Untuk bank / e-wallet yang tidak mengirim email (mis. notifikasi BCA mobile, DANA, OVO), Integrax bisa membaca
+        <b>notifikasi transaksi</b> di HP ini secara otomatis. Hanya notifikasi dari aplikasi bank / e-wallet & SMS bank yang berisi nominal (Rp)
+        yang dibaca — chat & aplikasi lain diabaikan, dan semuanya diproses di HP ini saja.</p>
+      <button class="btn primary wide" id="ntf-set">Aktifkan akses notifikasi</button>
+      <details style="margin-top:8px"><summary class="muted small">Tombol "Izinkan" tidak bisa diklik / abu-abu?</summary>
+        <p class="small">Android 13+ membatasi izin ini untuk aplikasi yang dipasang di luar Play Store. Buka <b>Info aplikasi</b> → ⋮ (kanan atas)
+          → <b>Izinkan setelan terbatas</b> / <i>Allow restricted settings</i>, lalu tekan tombol di atas lagi.</p>
+        <button class="btn small" id="ntf-info">Buka info aplikasi</button></details>`}
+    ${recent.length ? `<div class="small" style="margin-top:10px"><b>Notifikasi terakhir</b>${recent.map((r) =>
+      `<div class="row spread" style="gap:8px;padding:3px 0"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</span>
+        <span>${esc(r.result)}</span></div>`).join('')}</div>` : ''}`;
+  $('#ntf-set', el).onclick = () => guard(() => n.openSettings());
+  $('#ntf-info', el)?.addEventListener('click', () => guard(() => n.openAppInfo()));
+  if (!renderNotifReader.bound) {   // kembali dari Setelan -> perbarui status
+    renderNotifReader.bound = true;
+    document.addEventListener('visibilitychange', () => {
+      const card = document.querySelector('#ntf-card');
+      if (!document.hidden && card) setTimeout(() => renderNotifReader(card), 400);
+    });
+  }
+}
+
+// Kotak isian kecil (pengganti prompt(), yang tidak tersedia di aplikasi PC)
+function askText({ title, text = '', type = 'text', placeholder = '', ok = 'OK' }) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    d.className = 'modal';
+    d.innerHTML = `<form method="dialog" style="min-width:min(360px,80vw)"><h2 style="margin-top:0">${esc(title)}</h2>
+      ${text ? `<p class="muted small">${esc(text)}</p>` : ''}
+      <input name="v" type="${type}" placeholder="${esc(placeholder)}" autocomplete="off" style="width:100%">
+      <div class="actions" style="margin-top:12px"><button type="button" class="btn" value="">Batal</button>
+        <button type="submit" class="btn primary">${esc(ok)}</button></div></form>`;
+    document.body.append(d);
+    const input = d.querySelector('input');
+    let val = null;
+    d.querySelector('button[type=button]').onclick = () => d.close();
+    d.querySelector('form').onsubmit = () => { val = input.value; };
+    d.addEventListener('close', () => { d.remove(); resolve(val); });
+    d.showModal(); input.focus();
+  });
+}
+
+// Impor mutasi / rekening koran / e-statement: file (CSV, Excel, PDF, foto) atau teks yang ditempel sekaligus.
+function renderImport(el) {
+  if (!el) return;
+  const accOpts = state.accounts.filter((a) => !a.archived).map((a) =>
+    `<option value="${a.id}" ${String(a.id) === localStorage.getItem('mt.importAcc') ? 'selected' : ''}>${esc(a.name)}${a.last4 ? ' ••' + esc(a.last4) : ''}</option>`).join('');
+  el.innerHTML = `<h2 style="margin-top:0">📄 Impor mutasi & e-statement</h2>
+    <p class="muted small">Masukkan banyak transaksi sekaligus dari <b>file mutasi</b> internet/m-banking (CSV, Excel), <b>e-statement PDF</b>
+      (juga yang dikunci password), <b>screenshot mutasi</b>, atau <b>tempel</b> teks mutasi. Semua dibaca di perangkat ini.</p>
+    <label>Masuk ke akun</label>
+    <select id="imp-acc"><option value="">— pilih nanti (masuk "Perlu review") —</option>${accOpts}</select>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn primary" id="imp-file">📁 Pilih file</button>
+      <button class="btn" id="imp-paste">📋 Tempel banyak</button></div>
+    <input type="file" id="imp-input" hidden accept=".csv,.txt,.tsv,.xls,.xlsx,.pdf,.htm,.html,image/*">
+    <div id="imp-pastebox" hidden style="margin-top:10px">
+      <textarea id="imp-text" rows="7" placeholder="Tempel teks mutasi / rekening koran di sini.&#10;mis.&#10;01/12 TRSF E-BANKING DB ... 25,000.00 DB&#10;02/12 KR OTOMATIS GAJI 5,000,000.00 CR"></textarea>
+      <button class="btn primary wide" id="imp-read" style="margin-top:8px">Baca</button></div>
+    <div id="imp-result" style="margin-top:10px"></div>`;
+  let source = null, preview = null;
+  const result = $('#imp-result', el);
+  const accId = () => $('#imp-acc', el).value;
+  const run = () => guard(async () => {
+    if (!source) return;
+    result.innerHTML = '<p class="muted small">Membaca transaksi…</p>';
+    preview = await api('/import/preview', { method: 'POST', body: { ...source.data, account_id: accId() || null } });
+    draw();
+  });
+  const draw = () => {
+    const list = preview.transactions;
+    if (!list.length) {
+      result.innerHTML = `<p class="small">✖ Tidak ada transaksi yang terbaca dari ${esc(source.kind)} ini.</p>
+        <p class="muted small">Pastikan isinya daftar mutasi (ada tanggal & nominal). Untuk Excel/CSV, baris judul kolom seperti
+        <i>Tanggal, Keterangan, Debit, Kredit, Saldo</i> membantu. Kalau perlu, salin teksnya lalu pakai <b>Tempel banyak</b>.</p>`;
+      return;
+    }
+    const sel = () => list.filter((t) => t.on);
+    list.forEach((t) => { if (t.on == null) t.on = !t.dup; });
+    const sum = (ty) => sel().filter((t) => t.type === ty).reduce((a, t) => a + t.amount, 0);
+    const dups = list.filter((t) => t.dup).length, unsure = list.filter((t) => t.uncertain).length;
+    result.innerHTML = `<div class="notif-preview small">
+        <b>${list.length} transaksi</b> terbaca dari ${esc(source.kind)}${preview.columns ? ' (kolom: ' + esc(Object.values(preview.columns).join(', ')) + ')' : ''}.
+        ${dups ? `<br>⚠️ ${dups} kemungkinan sudah tercatat — tidak dicentang.` : ''}
+        ${unsure ? `<br>❔ ${unsure} arah (masuk/keluar) hanya tebakan — ketuk nominalnya untuk membalik.` : ''}
+        <br>Dipilih: <b class="income">+${rp(sum('income'))}</b> · <b class="expense">−${rp(sum('expense'))}</b></div>
+      <div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap">
+        <button class="btn small" id="imp-all">Pilih semua</button><button class="btn small" id="imp-none">Kosongkan</button></div>
+      <div style="max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px">${list.map((t, i) => `
+        <label class="row" style="gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);align-items:flex-start;margin:0;font-weight:400">
+          <input type="checkbox" data-i="${i}" ${t.on ? 'checked' : ''} style="margin-top:3px">
+          <span style="flex:1;min-width:0"><span class="small muted">${esc(t.date)}${t.category ? ' · ' + esc(t.category) : ''}</span><br>
+            <span style="word-break:break-word">${esc(t.merchant || t.description)}</span>
+            ${t.dup ? `<br><span class="small" style="color:var(--warn)">⚠️ ${esc(t.dup)}</span>` : ''}</span>
+          <button type="button" class="btn small" data-flip="${i}" title="Ketuk untuk membalik masuk/keluar" style="white-space:nowrap">
+            <b class="${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? '+' : '−'}${rp(t.amount)}</b>${t.uncertain ? ' ❔' : ''}</button>
+        </label>`).join('')}</div>
+      ${accId() ? '' : '<p class="muted small">Belum memilih akun: transaksi masuk ke "Perlu review" dulu.</p>'}
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn" id="imp-cancel">Batal</button>
+        <button class="btn primary" id="imp-save" style="flex:1" ${sel().length ? '' : 'disabled'}>Simpan ${sel().length} transaksi</button></div>`;
+    $$('[data-i]', result).forEach((c) => c.onchange = () => { list[c.dataset.i].on = c.checked; draw(); });
+    $$('[data-flip]', result).forEach((b) => b.onclick = (e) => {
+      e.preventDefault();
+      const t = list[b.dataset.flip]; t.type = t.type === 'income' ? 'expense' : 'income'; t.uncertain = false; t.category = null; draw();
+    });
+    $('#imp-all', result).onclick = () => { list.forEach((t) => t.on = true); draw(); };
+    $('#imp-none', result).onclick = () => { list.forEach((t) => t.on = false); draw(); };
+    $('#imp-cancel', result).onclick = () => { source = preview = null; result.innerHTML = ''; };
+    $('#imp-save', result).onclick = () => guard(async () => {
+      $('#imp-save', result).disabled = true;
+      const items = sel().map(({ date, type, amount, description, merchant, category }) => ({ date, type, amount, description, merchant, category }));
+      const r = await api('/import/commit', { method: 'POST', body: { account_id: accId() || null, items } });
+      toast(`✔ ${r.created} transaksi disimpan${r.skipped ? `, ${r.skipped} sudah ada` : ''}`);
+      CLOUD()?.changed?.();
+      show('email');
+    });
+  };
+  $('#imp-acc', el).onchange = () => { localStorage.setItem('mt.importAcc', accId()); if (source) run(); };
+  $('#imp-file', el).onclick = () => $('#imp-input', el).click();
+  $('#imp-paste', el).onclick = () => { $('#imp-pastebox', el).hidden = false; $('#imp-text', el).focus(); };
+  $('#imp-read', el).onclick = () => {
+    const text = $('#imp-text', el).value.trim();
+    if (!text) return toast('Tempel dulu teks mutasinya');
+    source = { kind: 'teks yang ditempel', data: { text } }; run();
+  };
+  $('#imp-input', el).onchange = (e) => guard(async () => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) return toast('File terlalu besar (maks. 25 MB)');
+    result.innerHTML = `<p class="muted small">Membuka ${esc(file.name)}…</p>`;
+    let reading = true;   // pesan progres OCR yang datang terlambat tidak boleh menimpa pratinjau
+    try {
+      const r = await window.IntegraxImport.readFile(file, {
+        askPassword: (wrong) => askText({ title: wrong ? '🔒 Password salah, coba lagi' : '🔒 PDF dikunci password', type: 'password', ok: 'Buka',
+          text: 'E-statement bank biasanya dikunci dengan tanggal lahir (mis. 01011990 atau 010190) atau sebagian nomor kartu/rekening.' }),
+        onProgress: (m) => { if (reading && m.status && result.isConnected) result.innerHTML = `<p class="muted small">${/recogniz/.test(m.status) ? 'Membaca foto' : 'Menyiapkan pembaca foto (sekali saja, butuh internet)'}… ${Math.round((m.progress || 0) * 100)}%</p>`; },
+      });
+      reading = false;
+      const { kind, ...data } = r;
+      source = { kind: `${kind} "${file.name}"`, data };
+      await run();
+    } catch (err) { reading = false; result.innerHTML = `<p class="small">⚠️ ${esc(err.message || String(err))}</p>`; }
+  });
 }
 
 async function copyText(text, msg = 'Tersalin ✔') {
