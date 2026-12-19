@@ -93,6 +93,8 @@ function syncNow() {
         }
       }
       st.last = Date.now(); st.error = '';
+      try { if (await checkInbox()) again = true; }   // ada transaksi baru dari email → kirim ke cloud
+      catch (e) { if (e.status === 401) throw e; console.warn('inbox', e.message); }
     } catch (e) {
       if (e.status === 401) { st.token = ''; st.error = 'Sesi berakhir, silakan masuk lagi'; }
       else st.error = e.message;
@@ -104,6 +106,44 @@ function syncNow() {
     return publicState();
   })();
   return running;
+}
+
+// ── Email bank yang diteruskan ke alamat tx-…@integrax.web.id ──
+// Server menampung email; di sini diubah jadi transaksi (parser yang sama dengan sinkron Gmail), lalu dihapus
+// dari server setelah transaksinya ikut tersimpan ke cloud (ack di putaran sinkron berikutnya). ID email dibuat
+// dari Message-ID, jadi email yang sama tidak menjadi dua transaksi walau diambil dua perangkat bersamaan.
+let inboxInfo = { confirm: null, recent: [] };
+async function checkInbox() {
+  if (st.ackIds?.length) {
+    await call('/inbox/ack', { method: 'POST', body: { ids: st.ackIds } });
+    st.ackIds = [];
+  }
+  const { items = [] } = await call('/inbox');
+  if (!items.length) { inboxInfo.confirm = null; return false; }
+  const { ingestEmail } = require('@core/src/mailsync');
+  const { htmlToText } = require('@core/src/bankparse');
+  const done = [];
+  let created = 0;
+  inboxInfo.confirm = null;
+  for (const it of items) {
+    if (it.kind === 'gmail-confirm') { inboxInfo.confirm = it; continue; }
+    try {
+      const text = it.html ? htmlToText(it.html) : (it.text || '');
+      const d = new Date(it.date || it.received);
+      const date = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ');
+      const r = ingestEmail({ uid: 1, emailId: 'fwd:' + (await hash(it.msgId || it.id)), sender: it.sender || '',
+        subject: it.subject || '', date, text, allowUnknownSender: false,
+        forceConfirm: localStorage.getItem('mt.autoConfirm') !== '0' });
+      if (r.status === 'created') created++;
+      inboxInfo.recent = [{ subject: it.subject || '(tanpa judul)', sender: it.sender, at: Date.now(),
+        result: r.status === 'created' ? 'Jadi transaksi' : r.status === 'duplicate' ? 'Sudah tercatat' : (r.parsed?.reason || 'Dilewati') },
+        ...inboxInfo.recent].slice(0, 5);
+      done.push(it.id);
+    } catch (e) { console.warn('email teruskan gagal diproses', e); done.push(it.id); }
+  }
+  st.ackIds = done;
+  if (created) { await env.save(true); window.dispatchEvent(new CustomEvent('integrax:synced', { detail: { changed: created, inbox: created } })); }
+  return done.length > 0;
 }
 
 function schedule(ms = 4000) {
@@ -143,6 +183,15 @@ window.IntegraxCloud = {
   async logout() {
     try { await call('/auth/logout', { method: 'POST' }); } catch {}
     st = {}; await persist();
+  },
+  async inboxAddress(renew = false) { return (await call('/me/inbox-address', { method: renew ? 'POST' : 'GET' })).address; },
+  inbox: () => ({ ...inboxInfo }),
+  /** Kueri filter Gmail: semua domain pengirim bank & e-wallet yang dikenali Integrax. */
+  gmailFilter() { return 'from:(' + [...new Set(require('@core/src/bankparse').ALL_DOMAINS)].join(' OR ') + ')'; },
+  async dismissGmailConfirm() {
+    const c = inboxInfo.confirm;
+    inboxInfo.confirm = null; emit();
+    if (c) await call('/inbox/ack', { method: 'POST', body: { ids: [c.id] } }).catch(() => {});
   },
   async deleteCloud() {
     await call('/me', { method: 'DELETE' });

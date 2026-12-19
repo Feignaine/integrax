@@ -56,9 +56,10 @@ const liveAccounts = () => state.accounts.filter((a) => !a.archived);
 // ================================================================= router
 const views = {};
 async function show(view) {
+  const n = show.seq = (show.seq || 0) + 1;   // hanya tampilan terakhir yang digambar (mis. sinkron vs. pindah tab)
   state.view = view;
   $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
-  await guard(async () => { await loadRefs(); await views[view]($('#view')); });
+  await guard(async () => { await loadRefs(); if (n === show.seq) await views[view]($('#view')); });
 }
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
 $('#fab').addEventListener('click', () => txModal());
@@ -672,12 +673,13 @@ async function offlineNotif(root) {
       <label class="check"><input type="checkbox" id="n-auto" ${autoOn ? 'checked' : ''}> Langsung masuk ke catatan jika akunnya cocok</label>
       <button class="btn primary wide" id="p-save" disabled>Simpan transaksi</button>
     </div>
+    ${CLOUD() ? '<div class="card" style="margin-top:14px" id="fwd-card"></div>' : ''}
     <div class="card" style="margin-top:14px" id="review-card"><h2>🧾 Perlu review</h2><div id="review"></div></div>
     <div class="card" style="margin-top:14px"><h2>💡 Tips</h2>
       <ul class="muted small" style="padding-left:18px;margin:0">
         <li>${DESKTOP ? 'Di Gmail / email bank: blok teks notifikasinya → <b>Ctrl+C</b> (Mac: ⌘+C), lalu tekan <b>Tempel</b> di sini.' : WEBAPP ? 'Di Gmail / notifikasi: tekan lama teks → <b>Salin</b>, lalu buka Integrax → <b>Tempel</b>.' : 'Di Gmail: buka email bank → ⋮ → <b>Teruskan</b> tidak perlu; cukup tekan lama teks → Salin, atau ⋮ → <b>Bagikan</b>.'}</li>
         <li>Tambahkan 4 digit kartu/rekening di <b>Akun & Kartu</b> agar transaksi otomatis cocok ke akun yang benar.</li>
-        <li>Tracking email otomatis penuh tersedia di versi server/VPS.</li></ul></div>`;
+        <li>Mau otomatis tanpa tempel? Pakai <b>Teruskan email bank ke Integrax</b> di atas.</li></ul></div>`;
   const pbody = () => ({ sender: $('#p-from').value, subject: $('#p-subj').value, text: $('#p-text').value });
   let lastOk = false;
   const preview = async () => {
@@ -711,7 +713,78 @@ async function offlineNotif(root) {
     show('email');
   });
   renderReview($('#review', root));
+  renderForward($('#fwd-card', root));
   if (shared) guard(preview);
+}
+
+async function copyText(text, msg = 'Tersalin ✔') {
+  try { await NATIVE()?.writeClipboard?.(text); toast(msg); } catch { toast('Gagal menyalin, salin manual ya'); }
+}
+
+// Teruskan email bank dari Gmail ke alamat pribadi tx-…@integrax.web.id → otomatis jadi transaksi saat sinkron.
+async function renderForward(el) {
+  if (!el) return;
+  const c = CLOUD(), st = c.state();
+  if (renderForward.off) renderForward.off();
+  renderForward.off = c.onChange(() => { if (document.body.contains(el) && !el.contains(document.activeElement)) renderForward(el); });
+  const head = `<h2 style="margin-top:0">✉️ Teruskan email bank ke Integrax</h2>`;
+  if (!st.signedIn) {
+    el.innerHTML = `${head}<p class="muted small">Catat otomatis tanpa tempel: Gmail meneruskan email notifikasi bank ke alamat
+      Integrax pribadimu, lalu transaksinya muncul sendiri di semua perangkat. Butuh <b>Sinkronisasi cloud</b> aktif.</p>
+      <button class="btn primary wide" id="fw-login">☁️ Aktifkan sinkronisasi dulu</button>`;
+    $('#fw-login', el).onclick = () => show('settings');
+    return;
+  }
+  if (renderForward.forEmail !== st.email) { renderForward.addr = null; renderForward.forEmail = st.email; }
+  if (!renderForward.addr) {
+    el.innerHTML = `${head}<p class="muted small">Memuat alamat…</p>`;
+    try { renderForward.addr = await c.inboxAddress(); }
+    catch (e) { el.innerHTML = `${head}<p class="small">⚠️ ${esc(e.message)}</p>`; return; }
+  }
+  const addr = renderForward.addr, ib = c.inbox(), cf = ib.confirm;
+  el.innerHTML = `${head}
+    <p class="muted small">Email bank yang diteruskan ke alamat ini otomatis jadi transaksi (biasanya ±1 menit) di semua perangkatmu.</p>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      <code style="flex:1;min-width:0;word-break:break-all;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--text);font-size:15px">${esc(addr)}</code>
+      <button class="btn" id="fw-copy">📋 Salin</button></div>
+    ${cf ? `<div class="notif-preview" style="margin-top:12px">
+      <b>📨 Kode konfirmasi Gmail${cf.who ? ' dari ' + esc(cf.who) : ''}: <span style="letter-spacing:2px">${esc(cf.code || '-')}</span></b>
+      <div class="small muted" style="margin:4px 0 8px">Masukkan kode ini di Gmail (Setelan → Penerusan → Verifikasi)${cf.link ? ', atau buka tautan konfirmasi' : ''}.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        ${cf.code ? '<button class="btn primary" id="fw-code">Salin kode</button>' : ''}
+        ${cf.link && /^https:\/\/mail(-settings)?\.google\.com\//.test(cf.link) ? `<a class="btn" href="${esc(cf.link)}" target="_blank" rel="noopener">Buka tautan</a>` : ''}
+        <button class="btn" id="fw-done">Selesai</button></div></div>` : ''}
+    <details id="fw-how" style="margin-top:12px" ${cf || renderForward.open ? 'open' : ''}><summary><b>Cara pasang di Gmail (sekali saja, ±3 menit)</b></summary>
+      <ol class="small" style="padding-left:18px;line-height:1.6">
+        <li>Buka <b>Gmail di browser</b> (di HP pilih "Versi desktop"; aplikasi Gmail tidak punya menu ini) → ⚙️ <b>Lihat semua setelan</b>
+          → tab <b>Penerusan dan POP/IMAP</b> → <b>Tambahkan alamat penerusan</b> → tempel alamat di atas → Berikutnya → Lanjutkan.</li>
+        <li>Gmail mengirim kode konfirmasi ke Integrax — kodenya muncul <b>di kartu ini</b> dalam ±1 menit. Masukkan di Gmail → <b>Verifikasi</b>.
+          Biarkan pilihan "Nonaktifkan penerusan" (jangan teruskan semua email).</li>
+        <li>Buat filter: klik ikon ⚙️ <b>di kotak pencarian</b> Gmail → tempel teks di bawah ke kolom <b>Mengandung kata</b>
+          → <b>Buat filter</b> → centang <b>Teruskan ke</b> dan pilih alamat Integrax → <b>Buat filter</b>.</li></ol>
+      <div class="row" style="gap:8px;align-items:center">
+        <input id="fw-filter" readonly value="${esc(c.gmailFilter())}" style="flex:1;min-width:0">
+        <button class="btn" id="fw-fcopy">📋 Salin filter</button></div>
+      <p class="muted small">Hanya email bank baru yang diteruskan. Email lama bisa dicatat lewat Tempel di atas.
+        Promo/OTP dilewati otomatis; transaksi yang akunnya belum cocok masuk ke "Perlu review".</p>
+      <button class="btn small" id="fw-renew">Ganti alamat</button>
+      <span class="muted small">— alamat lama berhenti berfungsi (perlu pasang ulang di Gmail).</span></details>
+    ${ib.recent.length ? `<div class="small" style="margin-top:10px"><b>Email terakhir diterima</b>${ib.recent.map((r) =>
+      `<div class="row spread" style="gap:8px;padding:3px 0"><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</span>
+        <span>${esc(r.result)}</span></div>`).join('')}</div>` : ''}`;
+  $('#fw-copy', el).onclick = () => copyText(addr, 'Alamat tersalin ✔');
+  $('#fw-fcopy', el).onclick = () => copyText(c.gmailFilter(), 'Filter tersalin ✔');
+  $('#fw-filter', el).onfocus = (e) => e.target.select();
+  $('#fw-how', el).ontoggle = (e) => { renderForward.open = e.target.open; };
+  if (cf) {
+    $('#fw-code', el) && ($('#fw-code', el).onclick = () => copyText(cf.code, 'Kode tersalin ✔'));
+    $('#fw-done', el).onclick = () => guard(() => c.dismissGmailConfirm());
+  }
+  $('#fw-renew', el).onclick = () => guard(async () => {
+    if (!confirm('Buat alamat baru? Alamat lama langsung berhenti menerima email, dan kamu perlu memasang ulang penerusan di Gmail.')) return;
+    renderForward.addr = await c.inboxAddress(true);
+    renderForward(el); toast('Alamat baru dibuat');
+  });
 }
 
 let pollTimer = null;

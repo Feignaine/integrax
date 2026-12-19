@@ -33,6 +33,8 @@ Jalan tanpa internet, tanpa iklan. Sinkron antar perangkat opsional: cukup masuk
 - **Dashboard**: kekayaan bersih, ringkasan bulanan, grafik cashflow 6 bulan, pengeluaran per kategori.
 - **Sinkronisasi & backup cloud** (opsional): masuk dengan email + kode 6 digit, lalu data otomatis sama di semua
   perangkat. Tetap bisa dipakai offline; perubahan digabung per baris saat online lagi.
+- **Teruskan email bank ke Integrax** (butuh sinkronisasi): tiap akun punya alamat pribadi `tx-…@integrax.web.id`.
+  Pasang filter penerusan di Gmail sekali saja, lalu email notifikasi bank otomatis jadi transaksi di semua perangkat.
 - **Backup**:
   - otomatis harian di HP (7 hari terakhir)
   - **Backup sekarang** ke Google Drive / WhatsApp dan **Pulihkan dari file** (juga untuk pindah HP)
@@ -63,6 +65,8 @@ di Windows pilih **Info selengkapnya → Tetap jalankan**; di Mac buka **Pengatu
   pengolahan (termasuk pembacaan notifikasi) terjadi di perangkat.
 - Kalau kamu menyalakan sinkronisasi, salinan data dikirim lewat HTTPS ke server Integrax (Cloudflare) supaya bisa
   dibuka di perangkat lain. Data cloud bisa dihapus kapan saja dari **Pengaturan**.
+- Email yang kamu teruskan ke alamat `tx-…` disimpan sementara di server (maks. 30 hari) hanya sampai perangkatmu
+  mengambilnya, lalu langsung dihapus. Pembacaan isinya tetap terjadi di perangkat.
 - Izin yang diminta: tidak ada izin khusus. Integrax tidak membaca SMS / notifikasi secara otomatis; kamu
   sendiri yang menempel atau membagikan teksnya.
 - Data ikut terhapus jika aplikasi di-uninstall, jadi **simpan backup** secara berkala.

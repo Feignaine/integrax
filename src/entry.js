@@ -154,6 +154,12 @@ window.IntegraxNative = {
     if (NATIVE) { const r = await Clipboard.read(); return r.type?.startsWith('text') || !r.type ? String(r.value || '') : ''; }
     return navigator.clipboard?.readText ? navigator.clipboard.readText() : '';
   },
+  async writeClipboard(text) {
+    if (NATIVE) return Clipboard.write({ string: String(text) });
+    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(String(text));
+    const t = Object.assign(document.createElement('textarea'), { value: String(text) });
+    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+  },
   /** Teks yang dibagikan dari aplikasi lain (Gmail, m-banking, SMS) lewat menu "Bagikan". */
   async onShared(cb) {
     if (!ShareIn) return;

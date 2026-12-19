@@ -14,6 +14,11 @@ const MAX_JSON = 12 * 1024 * 1024;  // data mentah yang dikirim perangkat
 const MAX_STORED = 1900 * 1024;     // batas satu nilai D1 (2 MB) setelah dikompres
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const FROM = "Integrax <noreply@integrax.web.id>";
+const INBOX_DOMAIN = "integrax.web.id";
+const INBOX_MAX_RAW = 2 * 1024 * 1024;  // email lebih besar dari ini ditolak
+const INBOX_MAX_TEXT = 200 * 1024;      // isi teks / html yang disimpan
+const INBOX_KEEP = 500;                 // email belum diambil per pengguna
+const INBOX_DAYS = 30;                  // email belum diambil dihapus setelah ini
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -77,7 +82,14 @@ async function readJson(request, limit) {
   } catch { throw new Problem(400, "bad-request"); }
 }
 
+import PostalMime from "postal-mime";
+
 export default {
+  async email(message, env) {
+    try { await receiveMail(message, env); }
+    catch (e) { console.log("email gagal", e && e.stack); message.setReject("Temporary error"); }
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -97,6 +109,8 @@ export default {
       if (p === "/me" && m === "DELETE") {
         await env.DB.batch([
           env.DB.prepare("DELETE FROM snapshots WHERE user_id = ?").bind(me.id),
+          env.DB.prepare("DELETE FROM inbox WHERE user_id = ?").bind(me.id),
+          env.DB.prepare("DELETE FROM inbox_addr WHERE user_id = ?").bind(me.id),
           env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(me.id),
           env.DB.prepare("DELETE FROM users WHERE id = ?").bind(me.id),
         ]);
@@ -107,6 +121,10 @@ export default {
         await env.DB.prepare("DELETE FROM sessions WHERE token = ? AND user_id = ?").bind(dev[1], me.id).run();
         return json({ ok: true });
       }
+      if (p === "/me/inbox-address" && m === "GET") return json(await inboxAddress(env, me, false));
+      if (p === "/me/inbox-address" && m === "POST") return json(await inboxAddress(env, me, true));
+      if (p === "/inbox" && m === "GET") return json(await listInbox(env, me));
+      if (p === "/inbox/ack" && m === "POST") return json(await ackInbox(env, me, await readJson(request, 65536)));
       if (p === "/sync" && m === "GET") return json(await pull(env, me, url.searchParams.get("have")));
       if (p === "/sync" && m === "PUT") return json(await push(env, me, await readJson(request, MAX_JSON)));
       throw new Problem(404, "not-found");
@@ -250,4 +268,80 @@ async function push(env, me, body) {
     throw new Problem(409, "conflict", { version: cur ? cur.version : 0 });
   }
   return { version: base + 1, updated: now };
+}
+
+// ── Teruskan email bank ke Integrax ──
+// Email Routing Cloudflare (catch-all integrax.web.id → Worker ini) memanggil email(). Alamat tx-xxxx milik
+// satu pengguna; isinya ditampung sampai perangkat pengguna mengambilnya, mengubahnya jadi transaksi, lalu
+// menghapusnya dengan /inbox/ack. Server tidak membaca isi transaksi — penguraian dilakukan di aplikasi.
+
+function randomAddr() {
+  const abc = "abcdefghijkmnpqrstuvwxyz23456789";
+  const b = new Uint8Array(12);
+  crypto.getRandomValues(b);
+  return "tx-" + Array.from(b, (x) => abc[x % 32]).join("");
+}
+
+async function inboxAddress(env, me, renew) {
+  let row = await env.DB.prepare("SELECT addr FROM inbox_addr WHERE user_id = ?").bind(me.id).first();
+  if (!row || renew) {
+    const addr = randomAddr();
+    await env.DB.prepare("INSERT INTO inbox_addr (addr, user_id, created) VALUES (?, ?, ?) " +
+      "ON CONFLICT (user_id) DO UPDATE SET addr = excluded.addr, created = excluded.created").bind(addr, me.id, Date.now()).run();
+    row = { addr };
+  }
+  return { address: row.addr + "@" + INBOX_DOMAIN };
+}
+
+function gmailConfirm(mail, text) {
+  const from = (mail.from && mail.from.address || "").toLowerCase();
+  if (!/^forwarding-noreply@google\.com$/.test(from)) return null;
+  const all = (mail.subject || "") + "\n" + text;
+  const code = (/\(#(\d{6,12})\)/.exec(mail.subject || "") || /(?:code|kode)[^\d\n]{0,30}(\d{6,12})/i.exec(text) || [])[1] || "";
+  const link = (/https:\/\/mail(?:-settings)?\.google\.com\/mail\/[^\s<>"')]+/.exec(all) || [])[0] || "";
+  const who = (/([^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,})/i.exec((mail.subject || "").replace(/forwarding-noreply@google\.com/i, "")) || [])[1] || "";
+  return { code, link, who };
+}
+
+async function receiveMail(message, env) {
+  const local = String(message.to || "").toLowerCase().split("@")[0].replace(/\+.*$/, "");
+  const owner = /^tx-[a-z0-9]{6,20}$/.test(local)
+    ? await env.DB.prepare("SELECT user_id FROM inbox_addr WHERE addr = ?").bind(local).first() : null;
+  if (!owner) { message.setReject("Alamat tidak dikenal"); return; }
+  if (message.rawSize > INBOX_MAX_RAW) { message.setReject("Email terlalu besar"); return; }
+
+  const mail = await PostalMime.parse(message.raw);
+  const text = (mail.text || "").slice(0, INBOX_MAX_TEXT);
+  const html = mail.text ? "" : (mail.html || "").slice(0, INBOX_MAX_TEXT);
+  const confirm = gmailConfirm(mail, text || html);
+  const sender = clean(mail.from && mail.from.address || message.from, 254).toLowerCase();
+  const msgId = clean(mail.messageId || message.headers.get("message-id") || "", 300) ||
+    "h:" + (await sha256(sender + "|" + mail.subject + "|" + mail.date + "|" + text.slice(0, 2000)));
+  const date = Date.parse(mail.date || "") || Date.now();
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO inbox (user_id, kind, msg_id, sender, subject, text, html, date, received) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(owner.user_id, confirm ? "gmail-confirm" : "mail", msgId, sender, clean(mail.subject, 500),
+        confirm ? JSON.stringify(confirm) : text, confirm ? "" : html, date, now),
+    // batasi tampungan: buang yang terlalu lama / terlalu banyak
+    env.DB.prepare("DELETE FROM inbox WHERE user_id = ? AND (received < ? OR id NOT IN (SELECT id FROM inbox WHERE user_id = ? ORDER BY id DESC LIMIT ?))")
+      .bind(owner.user_id, now - INBOX_DAYS * 86400000, owner.user_id, INBOX_KEEP),
+  ]);
+}
+
+async function listInbox(env, me) {
+  const { results } = await env.DB.prepare("SELECT id, kind, msg_id, sender, subject, text, html, date, received FROM inbox WHERE user_id = ? ORDER BY id LIMIT 100")
+    .bind(me.id).all();
+  return {
+    items: results.map((r) => r.kind === "gmail-confirm"
+      ? { id: r.id, kind: r.kind, received: r.received, ...JSON.parse(r.text || "{}") }
+      : { id: r.id, kind: r.kind, msgId: r.msg_id, sender: r.sender, subject: r.subject, text: r.text, html: r.html, date: r.date, received: r.received }),
+  };
+}
+
+async function ackInbox(env, me, body) {
+  const ids = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter(Number.isInteger).slice(0, 200);
+  if (!ids.length) return { ok: true, removed: 0 };
+  const r = await env.DB.prepare(`DELETE FROM inbox WHERE user_id = ? AND id IN (${ids.map(() => "?").join(",")})`).bind(me.id, ...ids).run();
+  return { ok: true, removed: r.meta.changes };
 }

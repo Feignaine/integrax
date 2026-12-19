@@ -5,9 +5,13 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/sync-test.mjs"
+    "test": "node test/sync-test.mjs",
+    "test:inbox": "node test/inbox-test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "postal-mime": "^4.2.1"
   }
 }
