@@ -87,7 +87,8 @@
       "en-US",
       "id"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "publish": null
   },
   "devDependencies": {
     "electron": "^45.8.2",
