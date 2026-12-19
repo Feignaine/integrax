@@ -133,7 +133,7 @@ async function checkInbox() {
       const date = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ');
       const r = ingestEmail({ uid: 1, emailId: 'fwd:' + (await hash(it.msgId || it.id)), sender: it.sender || '',
         subject: it.subject || '', date, text, allowUnknownSender: false,
-        forceConfirm: localStorage.getItem('mt.autoConfirm') !== '0' });
+        forceConfirm: localStorage.getItem('mt.autoConfirm') !== '0', nearDupMinutes: 20 });
       if (r.status === 'created') created++;
       inboxInfo.recent = [{ subject: it.subject || '(tanpa judul)', sender: it.sender, at: Date.now(),
         result: r.status === 'created' ? 'Jadi transaksi' : r.status === 'duplicate' ? 'Sudah tercatat' : (r.parsed?.reason || 'Dilewati') },

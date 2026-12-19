@@ -101,5 +101,24 @@ t('Email dengan pengirim tak dikenal & tanpa izin tetap ditolak', () => {
   assert.equal(parseEmail({ sender: 'x@phishing.com', subject: '', text: 'BCA: Pembayaran Rp 10.000' }).isTransaction, false);
 });
 
+// ---- notifikasi aplikasi bank / e-wallet di HP (judul diawali nama bank dari nama paket aplikasi)
+const notif = (subject, text) => parseEmail({ sender: '', subject, text, allowUnknownSender: true });
+t('Notif GoPay: merchant tanpa "pakai GoPay"', () => {
+  const r = notif('GoPay: Pembayaran berhasil', 'Kamu bayar Rp25.000 ke Kopi Kenangan pakai GoPay.');
+  assert.equal(r.type, 'expense'); assert.equal(r.amount, 25000); assert.equal(r.bank, 'GoPay'); assert.equal(r.merchant, 'Kopi Kenangan');
+});
+t('Notif BRImo: "Transfer Rp ... ke ..."', () => {
+  const r = notif('BRI: Transaksi Berhasil', 'Transfer Rp 150.000 ke SITI AMINAH berhasil');
+  assert.equal(r.type, 'expense'); assert.equal(r.amount, 150000); assert.equal(r.merchant, 'SITI AMINAH');
+});
+t('Notif BCA m-Transfer & DANA terima uang', () => {
+  assert.equal(notif('BCA: m-Transfer', 'm-Transfer BERHASIL ke 1234567890 BUDI Rp 50.000,00').type, 'expense');
+  const d = notif('DANA: Kamu menerima uang', 'Kamu menerima Rp100.000 dari BUDI SANTOSO');
+  assert.equal(d.type, 'income'); assert.equal(d.bank, 'DANA');
+});
+t('Notif promo e-wallet dilewati', () => {
+  assert.equal(notif('ShopeePay: Promo', 'Diskon s.d. Rp50.000 untuk belanja hari ini! Cek sekarang').isTransaction, false);
+});
+
 console.log(`\n${pass} lulus, ${fail} gagal`);
 process.exit(fail ? 1 : 0);

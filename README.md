@@ -33,6 +33,11 @@ Jalan tanpa internet, tanpa iklan. Sinkron antar perangkat opsional: cukup masuk
 - **Dashboard**: kekayaan bersih, ringkasan bulanan, grafik cashflow 6 bulan, pengeluaran per kategori.
 - **Sinkronisasi & backup cloud** (opsional): masuk dengan email + kode 6 digit, lalu data otomatis sama di semua
   perangkat. Tetap bisa dipakai offline; perubahan digabung per baris saat online lagi.
+- **Impor mutasi & e-statement**: file mutasi CSV / Excel (.xlsx), e-statement PDF (juga yang dikunci password),
+  screenshot mutasi (OCR), atau tempel banyak transaksi sekaligus. Ada pratinjau, dan transaksi yang sudah tercatat
+  (dari email / impor sebelumnya) tidak dicatat dua kali. Semua dibaca di perangkat.
+- **Catat dari notifikasi HP** (Android, opsional): notifikasi transaksi aplikasi bank / e-wallet & SMS bank otomatis
+  jadi transaksi setelah kamu mengaktifkan akses notifikasi.
 - **Teruskan email bank ke Integrax** (butuh sinkronisasi): tiap akun punya alamat pribadi `tx-…@integrax.web.id`.
   Pasang filter penerusan di Gmail sekali saja, lalu email notifikasi bank otomatis jadi transaksi di semua perangkat.
 - **Backup**:
@@ -67,8 +72,9 @@ di Windows pilih **Info selengkapnya → Tetap jalankan**; di Mac buka **Pengatu
   dibuka di perangkat lain. Data cloud bisa dihapus kapan saja dari **Pengaturan**.
 - Email yang kamu teruskan ke alamat `tx-…` disimpan sementara di server (maks. 30 hari) hanya sampai perangkatmu
   mengambilnya, lalu langsung dihapus. Pembacaan isinya tetap terjadi di perangkat.
-- Izin yang diminta: tidak ada izin khusus. Integrax tidak membaca SMS / notifikasi secara otomatis; kamu
-  sendiri yang menempel atau membagikan teksnya.
+- Izin yang diminta: tidak ada izin khusus saat dipasang. Membaca notifikasi bank hanya aktif kalau kamu sendiri
+  menyalakan "akses notifikasi" untuk Integrax; yang dibaca hanya notifikasi aplikasi bank / e-wallet & SMS bank berisi
+  nominal, diproses di HP saja.
 - Data ikut terhapus jika aplikasi di-uninstall, jadi **simpan backup** secara berkala.
 
 ## Untuk pengembang

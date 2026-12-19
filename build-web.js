@@ -36,7 +36,8 @@ const files = [];
 const hash = crypto.createHash('sha256');
 for (const f of files.sort()) hash.update(f).update(fs.readFileSync(path.join(OUT, f)));
 const version = hash.digest('hex').slice(0, 12);
-const assets = ['./', ...files.filter((f) => f !== 'index.html')];
+// vendor/ (pembaca PDF & OCR, ±7 MB) tidak diunduh di awal; disimpan ke cache saat pertama dipakai
+const assets = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('vendor/'))];
 
 fs.writeFileSync(path.join(OUT, 'sw.js'), `// Integrax web offline — dibuat otomatis oleh build-web.js
 const CACHE = 'integrax-${version}';
@@ -53,7 +54,10 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).catch(() => caches.match('./', { cacheName: CACHE })));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req)));
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => {
+    if (res.ok && new URL(req.url).pathname.includes('/vendor/')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  })));
 });
 `);
 

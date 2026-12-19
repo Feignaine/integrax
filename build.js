@@ -36,6 +36,15 @@ const offlinePlugin = {
   fs.rmSync(WWW, { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, 'public'), WWW, { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'node_modules', 'sql.js', 'dist', 'sql-wasm-browser.wasm'), path.join(WWW, 'sql-wasm-browser.wasm'));
+  // pembaca PDF & OCR: dimuat hanya saat dipakai (tidak memperlambat pembukaan aplikasi)
+  const nm = (...p) => path.join(__dirname, 'node_modules', ...p);
+  const V = path.join(WWW, 'vendor');
+  fs.mkdirSync(path.join(V, 'tesseract'), { recursive: true });
+  fs.copyFileSync(nm('pdfjs-dist', 'legacy', 'build', 'pdf.min.mjs'), path.join(V, 'pdf.min.js'));
+  fs.copyFileSync(nm('pdfjs-dist', 'legacy', 'build', 'pdf.worker.min.mjs'), path.join(V, 'pdf.worker.min.js'));
+  fs.cpSync(nm('pdfjs-dist', 'cmaps'), path.join(V, 'cmaps'), { recursive: true });
+  for (const f of ['tesseract.min.js', 'worker.min.js']) fs.copyFileSync(nm('tesseract.js', 'dist', f), path.join(V, 'tesseract', f));
+  fs.copyFileSync(nm('tesseract.js-core', 'tesseract-core-simd-lstm.wasm.js'), path.join(V, 'tesseract', 'tesseract-core-simd-lstm.wasm.js'));
 
   await esbuild.build({
     entryPoints: [path.join(__dirname, 'src', 'entry.js')],

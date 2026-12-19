@@ -10,6 +10,7 @@ import { App } from '@capacitor/app';
 globalThis.process = globalThis.process || { env: {}, versions: {} };
 const NATIVE = Capacitor.isNativePlatform();
 const ShareIn = NATIVE ? registerPlugin('ShareIn') : null;
+const NotifReader = NATIVE ? registerPlugin('NotifReader') : null;
 
 // ------------------------------------------------------------ penyimpanan (IndexedDB)
 const idb = () => new Promise((ok, fail) => {
@@ -47,7 +48,50 @@ const ready = (async () => {
   store.initUserData(1, true);
   await require('./cloud').init({ store, save, idbGet, idbSet });   // sinkron cloud (bila sudah masuk)
   await save(true);
+  if (NotifReader) {
+    pullNotifs();
+    App.addListener('resume', () => pullNotifs());
+    setInterval(() => { if (!document.hidden) pullNotifs(); }, 30000);
+  }
 })();
+
+// ------------------------------------------------------------ notifikasi bank di HP (Android, bila diizinkan pengguna)
+// Antrean dari BankNotifListener (Java) diubah jadi transaksi dengan parser yang sama seperti email.
+let notifRecent = [], notifBusy = false;
+async function pullNotifs() {
+  if (!NotifReader || notifBusy) return;
+  notifBusy = true;
+  try {
+    const st = await NotifReader.status();
+    if (!st.enabled && !st.pending) return;
+    const { items = [] } = await NotifReader.getPending();
+    if (!items.length) return;
+    const { ingestEmail, localIso } = require('@core/src/mailsync');
+    const { detectBankInText } = require('@core/src/bankparse');
+    const done = [];
+    let created = 0;
+    for (const it of items) {
+      done.push(it.id);
+      const subject = `${it.app ? it.app + ': ' : ''}${it.title || ''}`.slice(0, 200);
+      // SMS: hanya dari bank / e-wallet yang dikenali (bukan promo / pinjol)
+      if (it.sms && !detectBankInText(`${it.title}\n${it.text}`).bank) continue;
+      try {
+        const r = ingestEmail({ uid: 1, emailId: 'notif:' + it.id, sender: '', subject, text: it.text || '', date: localIso(new Date(it.time || Date.now())),
+          allowUnknownSender: true, forceConfirm: localStorage.getItem('mt.autoConfirm') !== '0', nearDupMinutes: 20 });
+        if (r.status === 'created') created++;
+        notifRecent = [{ subject: subject || it.text.slice(0, 60), at: Date.now(),
+          result: r.status === 'created' ? 'Jadi transaksi' : r.status === 'duplicate' ? 'Sudah tercatat' : (r.parsed?.reason || 'Dilewati') }, ...notifRecent].slice(0, 5);
+      } catch (e) { console.warn('notifikasi gagal diproses', e); }
+    }
+    if (created) {
+      await save(true);
+      window.dispatchEvent(new CustomEvent('integrax:synced', { detail: { changed: created, notif: created } }));
+      window.IntegraxCloud?.changed();
+    }
+    await NotifReader.ack({ ids: done });
+  } catch (e) { console.warn('notifikasi', e); }
+  finally { notifBusy = false; }
+}
 
 // ------------------------------------------------------------ simpan otomatis + backup harian di memori internal HP
 let saveTimer = null;
@@ -160,6 +204,14 @@ window.IntegraxNative = {
     const t = Object.assign(document.createElement('textarea'), { value: String(text) });
     document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
   },
+  /** Baca notifikasi bank (Android): status, buka setelan izin, riwayat terakhir. */
+  notif: NotifReader ? {
+    status: () => NotifReader.status(),
+    openSettings: () => NotifReader.openSettings(),
+    openAppInfo: () => NotifReader.openAppInfo(),
+    recent: () => notifRecent.slice(),
+    pull: () => pullNotifs(),
+  } : null,
   /** Teks yang dibagikan dari aplikasi lain (Gmail, m-banking, SMS) lewat menu "Bagikan". */
   async onShared(cb) {
     if (!ShareIn) return;
@@ -169,3 +221,4 @@ window.IntegraxNative = {
   },
 };
 window.INTEGRAX_OFFLINE = true;
+window.IntegraxImport = require('./importfile');   // baca file mutasi / e-statement (CSV, Excel, PDF, foto)

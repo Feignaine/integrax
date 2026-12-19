@@ -31,6 +31,17 @@
 
         </activity>
 
+        <!-- Opsional: catat notifikasi aplikasi bank / e-wallet & SMS bank (pengguna mengaktifkan sendiri di Setelan) -->
+        <service
+            android:name=".BankNotifListener"
+            android:label="Integrax – catat transaksi dari notifikasi bank"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

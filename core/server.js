@@ -9,6 +9,7 @@ const auth = require('./src/auth');
 const mailer = require('./src/mailer');
 const { BANKS, byId: bankById } = require('./src/banks');
 const { parseEmail, htmlToText } = require('./src/bankparse');
+const { parseStatement } = require('./src/statement');
 
 let LOGOS = {};
 try { LOGOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'logos', 'index.json'), 'utf8')); } catch {}
@@ -432,6 +433,67 @@ app.post('/api/email/parse', (req, res) => {
 app.get('/api/email/log', (req, res) =>
   res.json(store.all(`SELECT l.*, e.email account_email FROM email_log l LEFT JOIN email_accounts e ON e.id=l.email_account_id
     WHERE l.user_id=? ORDER BY l.created_at DESC, l.rowid DESC LIMIT 200`, req.user.id)));
+
+// ============================================================ impor mutasi / e-statement
+// Pratinjau: baca tabel (CSV/Excel) atau teks (tempel, PDF, OCR) -> daftar transaksi + tanda duplikat.
+// Simpan: hanya baris yang dipilih pengguna. ID tiap baris tetap sama untuk impor ulang file yang sama
+// (dan antar perangkat lewat sinkron), jadi tidak tercatat dua kali.
+const importKeys = (account, list) => {
+  const seen = new Map();
+  return list.map((t) => {
+    const base = `${account || 0}|${t.date}|${t.type}|${Math.round(t.amount * 100)}|${String(t.description || '').toLowerCase().replace(/\s+/g, ' ').trim()}`;
+    const n = (seen.get(base) || 0) + 1; seen.set(base, n);
+    return crypto.createHash('sha1').update(base + '|' + n).digest('hex').slice(0, 24);
+  });
+};
+const dayShift = (d, n) => { const x = new Date(d.slice(0, 10) + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+function markDuplicates(uid, account, list) {
+  const keys = importKeys(account, list);
+  const used = new Set();
+  return list.map((t, i) => {
+    const key = keys[i];
+    if (store.one('SELECT 1 FROM transactions WHERE email_id=?', `${uid}:imp:${key}`)) return { ...t, key, dup: 'sudah diimpor' };
+    // transaksi yang sama dari email / catatan manual (tanggal bisa beda 1-2 hari dengan tanggal pembukuan)
+    const near = store.all(`SELECT id FROM transactions WHERE user_id=? AND type=? AND abs(amount-?)<0.01 AND substr(date,1,10) BETWEEN ? AND ?
+      ${account ? 'AND (account_id=? OR account_id IS NULL)' : ''} ORDER BY abs(julianday(substr(date,1,10))-julianday(?))`,
+      uid, t.type, t.amount, dayShift(t.date, -2), dayShift(t.date, 2), ...(account ? [account] : []), t.date).find((r) => !used.has(r.id));
+    if (near) { used.add(near.id); return { ...t, key, dup: 'mirip transaksi yang sudah ada' }; }
+    return { ...t, key, dup: null };
+  });
+}
+app.post('/api/import/preview', (req, res) => {
+  const { rows, text, csv } = req.body;
+  const account = Number(req.body.account_id) || null;
+  if (account && !store.one('SELECT 1 FROM accounts WHERE id=? AND user_id=?', account, req.user.id)) bad('Akun tidak ditemukan');
+  const r = parseStatement({ rows: Array.isArray(rows) ? rows.slice(0, 20000) : undefined, text: text != null ? String(text).slice(0, 3e6) : undefined,
+    csv: csv != null ? String(csv).slice(0, 3e6) : undefined });
+  res.json({ ...r, transactions: markDuplicates(req.user.id, account, r.transactions.slice(0, 5000)) });
+});
+app.post('/api/import/commit', (req, res) => {
+  const uid = req.user.id;
+  const account = Number(req.body.account_id) || null;
+  const acc = account ? store.one('SELECT * FROM accounts WHERE id=? AND user_id=?', account, uid) : null;
+  if (account && !acc) bad('Akun tidak ditemukan');
+  const items = (Array.isArray(req.body.items) ? req.body.items : []).slice(0, 5000).filter((t) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(t.date) && ['income', 'expense'].includes(t.type) && Number(t.amount) > 0);
+  const keys = importKeys(account, items.map((t) => ({ ...t, amount: Number(t.amount) })));
+  const cats = new Map(store.all('SELECT id, name, kind FROM categories WHERE user_id=?', uid).map((c) => [`${c.kind}|${c.name}`, c.id]));
+  let created = 0, skipped = 0;
+  items.forEach((t, i) => {
+    const emailId = `${uid}:imp:${keys[i]}`;
+    if (store.one('SELECT 1 FROM transactions WHERE email_id=?', emailId)) { skipped++; return; }
+    const merchant = String(t.merchant || '').slice(0, 80);
+    const learned = merchant && store.one(`SELECT category_id FROM transactions WHERE user_id=? AND status='confirmed' AND category_id IS NOT NULL
+      AND lower(merchant)=lower(?) AND type=? ORDER BY date DESC LIMIT 1`, uid, merchant, t.type);
+    const cat = learned?.category_id ?? (t.category ? cats.get(`${t.type}|${t.category}`) ?? null : null);
+    store.run(`INSERT INTO transactions(user_id,date,type,amount,account_id,category_id,description,merchant,source,status,email_id,bank,last4,is_cc)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, uid, t.date, t.type, Math.round(Number(t.amount) * 100) / 100, account, cat,
+      String(t.description || '').slice(0, 160), merchant, 'import', acc ? 'confirmed' : 'pending', emailId,
+      acc?.institution || '', acc?.last4 || '', acc?.type === 'credit_card' ? 1 : 0);
+    created++;
+  });
+  res.json({ created, skipped });
+});
 
 // ============================================================ review massal
 // Transaksi email yang akunnya belum cocok, dikelompokkan per bank + 4 digit kartu/rekening.

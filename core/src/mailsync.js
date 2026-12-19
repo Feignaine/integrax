@@ -112,7 +112,8 @@ function categoryFor(uid, p) {
   return null;
 }
 
-function ingestEmail({ uid, emailId, sender, subject, date, text, allowUnknownSender = false, forceConfirm = null, emailAccountId = null }) {
+function ingestEmail({ uid, emailId, sender, subject, date, text, allowUnknownSender = false, forceConfirm = null, emailAccountId = null,
+  nearDupMinutes = 0 }) {
   emailId = `${uid}:${emailId}`;   // ID email unik per pengguna
   if (store.one('SELECT 1 FROM email_log WHERE email_id=?', emailId)) return { status: 'duplicate' };
   const parsed = parseEmail({ sender, subject, text, allowUnknownSender });
@@ -120,6 +121,11 @@ function ingestEmail({ uid, emailId, sender, subject, date, text, allowUnknownSe
     VALUES(?,?,?,?,?,?,?)`, emailId, uid, sender, subject, date, result, emailAccountId);
 
   if (!parsed.isTransaction) { log(`skip: ${parsed.reason}`); return { status: 'skipped', parsed }; }
+  // transaksi yang sama sudah masuk dari sumber lain (mis. notifikasi HP dan email bank untuk transaksi yang sama)
+  if (nearDupMinutes > 0 && store.one(`SELECT 1 FROM transactions WHERE user_id=? AND type=? AND abs(amount-?)<0.01
+      AND abs(julianday(?)-julianday(date))*1440 <= ?`, uid, parsed.type, parsed.amount, date, nearDupMinutes)) {
+    log('skip: sudah tercatat dari sumber lain'); return { status: 'duplicate', parsed };
+  }
 
   const acc = matchAccount(uid, parsed);
   const confirm = (forceConfirm ?? userCfg(uid).autoConfirm) && !!acc;

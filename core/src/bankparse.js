@@ -10,7 +10,7 @@ const SKIP_RE = /\b(otp|kode verifikasi|one[- ]time password|kode rahasia|e-?sta
 
 const INCOME_RE = /transfer masuk|dana masuk|uang masuk|saldo masuk|kamu menerima|anda menerima|telah menerima|menerima (dana|transfer|uang|pembayaran)|diterima dari|incoming (transfer|fund)|you('ve| have)? received|money received|refund|pengembalian dana|cashback|\bbunga\b|\binterest\b|\bcredited\b|\bkredit\b|\bcr\b/gi;
 
-const EXPENSE_RE = /pembayaran|pembelian|transfer keluar|transfer ke|transfer dana|kirim uang|dana keluar|uang keluar|tarik tunai|penarikan|\bdebit(ed)?\b|\bdb\b|payment|purchase|transaksi (kartu|debit|qris|belanja)|qris|telah melakukan transaksi|berhasil (dibayar|membayar)|biaya admin|autodebe?t|auto ?debit|outgoing|withdraw|you('ve| have)? (paid|spent)|top ?up/gi;
+const EXPENSE_RE = /pembayaran|pembelian|transfer keluar|transfer ke|transfer dana|kirim uang|dana keluar|uang keluar|tarik tunai|penarikan|\bdebit(ed)?\b|\bdb\b|payment|purchase|transaksi (kartu|debit|qris|belanja)|qris|telah melakukan transaksi|berhasil (dibayar|membayar)|biaya admin|autodebe?t|auto ?debit|outgoing|withdraw|you('ve| have)? (paid|spent)|top ?up|m-?transfer|transfer\b[^\n]{0,40}?\bke\b|kirim\b[^\n]{0,30}?\bke\b/gi;
 
 const AMOUNT_RE = /(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/gi;
 const AMOUNT_LABEL_RE = /(jumlah|nominal|total(?: transaksi| pembayaran| bayar)?|amount|sebesar|senilai|nilai(?: transaksi)?|transaction amount)\W{0,25}(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i;
@@ -25,7 +25,7 @@ const LAST4_RES = [
 const MERCHANT_LABELS = 'nama merchant|merchant name|merchant|nama toko|toko|nama penerima|penerima|rekening tujuan|tujuan|kepada|nama pengirim|pengirim|payee|recipient|keterangan|berita|description|lokasi';
 const MERCHANT_INLINE_RE = new RegExp(`^\\s*(?:${MERCHANT_LABELS})\\s*[:\\-]\\s*(.{2,70})$`, 'i');
 const MERCHANT_ONLY_RE = new RegExp(`^\\s*(?:${MERCHANT_LABELS})\\s*:?\\s*$`, 'i');
-const MERCHANT_AT_RE = /\b(?:di|at|ke|kepada|dari)\s+([A-Z0-9][A-Za-z0-9 .&'*/-]{2,40}?)(?=\s+(?:sebesar|senilai|pada|on|dengan|berhasil|sukses|telah|sudah|Rp|IDR)\b|[.,\n]|$)/;
+const MERCHANT_AT_RE = /\b(?:di|at|ke|kepada|dari)\s+([A-Z0-9][A-Za-z0-9 .&'*/-]{2,40}?)(?=\s+(?:sebesar|senilai|pada|on|dengan|berhasil|sukses|telah|sudah|pakai|menggunakan|via|Rp|IDR)\b|[.,\n]|$)/;
 
 const CATEGORY_KEYWORDS = {
   'Transportasi': ['grab', 'gojek', 'goride', 'gocar', 'maxim', 'bluebird', 'krl', 'mrt', 'transjakarta', 'kai ',
@@ -214,4 +214,4 @@ function parseEmail({ sender, subject, text, allowUnknownSender = false }) {
   return res;
 }
 
-module.exports = { BANKS, ALL_DOMAINS, parseEmail, parseIdr, htmlToText, detectBank, guessCategory };
+module.exports = { BANKS, ALL_DOMAINS, parseEmail, parseIdr, htmlToText, detectBank, detectBankInText, guessCategory };

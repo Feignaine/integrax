@@ -7,7 +7,7 @@
     "build": "node build.js",
     "sync": "node build.js && npx cap sync android",
     "apk": "node build.js && npx cap sync android && node build-apk.js",
-    "test": "node core/test/parser.test.js && node test/sync.test.js",
+    "test": "node core/test/parser.test.js && node core/test/statement.test.js && node test/sync.test.js",
     "web": "node build-web.js",
     "desktop": "cd desktop && npm run start"
   },
@@ -18,8 +18,11 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.2",
+    "fflate": "^0.8.4",
     "path-browserify": "^1.0.1",
-    "sql.js": "^1.17.0"
+    "pdfjs-dist": "^6.5.438",
+    "sql.js": "^1.17.0",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
