@@ -5,6 +5,7 @@ const { ImapFlow } = require('imapflow');
 const { simpleParser } = require('mailparser');
 const { ALL_DOMAINS, parseEmail, htmlToText } = require('./bankparse');
 const store = require('./db');
+const { ruleCategory } = require('./insights');
 
 const PROVIDERS = {
   gmail: { label: 'Gmail', host: 'imap.gmail.com', domains: ['gmail.com', 'googlemail.com'] },
@@ -100,6 +101,8 @@ function matchAccount(uid, p) {
 }
 
 function categoryFor(uid, p) {
+  const ruled = ruleCategory(uid, `${p.merchant || ''} ${p.description || ''} ${p.subject || ''}`, p.type);   // aturan buatan pengguna menang
+  if (ruled) return ruled;
   if (p.merchant) {   // belajar dari pilihan kategori sebelumnya untuk merchant yang sama
     const prev = store.one(`SELECT category_id FROM transactions WHERE user_id=? AND status='confirmed' AND category_id IS NOT NULL
       AND lower(merchant)=lower(?) AND type=? ORDER BY date DESC LIMIT 1`, uid, p.merchant, p.type);

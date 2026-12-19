@@ -17,8 +17,9 @@ const SKIP_COLS = new Set(['id', 'user_id', 'sid', 'mtime', 'email_account_id'])
 const FK = {
   accounts: { linked_account_id: 'accounts' },
   transactions: { account_id: 'accounts', to_account_id: 'accounts', category_id: 'categories' },
+  category_rules: { category_id: 'categories' },
 };
-const TABLES = ['categories', 'accounts', 'transactions'];
+const TABLES = ['categories', 'category_rules', 'accounts', 'transactions'];
 const TOMB_KEEP = 400 * 24 * 3600 * 1000;
 
 let store, db;
@@ -44,6 +45,7 @@ function setup(s) {
 
   const sidExpr = {
     accounts: RAND,
+    category_rules: RAND,
     categories: `CASE WHEN EXISTS(SELECT 1 FROM categories WHERE sid='c:'||NEW.kind||':'||NEW.name) THEN ${RAND} ELSE 'c:'||NEW.kind||':'||NEW.name END`,
     transactions: `CASE WHEN NEW.email_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM transactions WHERE sid='e:'||NEW.email_id) THEN 'e:'||NEW.email_id ELSE ${RAND} END`,
   };
@@ -77,6 +79,7 @@ function setup(s) {
     run('UPDATE transactions SET sid=?, mtime=? WHERE id=?', want && !one('SELECT 1 AS x FROM transactions WHERE sid=?', want) ? want : randomSid(), now, t.id);
   }
   for (const a of q('SELECT id FROM accounts WHERE sid IS NULL')) run('UPDATE accounts SET sid=?, mtime=? WHERE id=?', randomSid(), now, a.id);
+  for (const r of q('SELECT id FROM category_rules WHERE sid IS NULL')) run('UPDATE category_rules SET sid=?, mtime=? WHERE id=?', randomSid(), now, r.id);
   run('UPDATE budgets SET mtime=? WHERE mtime IS NULL OR mtime=0', now);
   run('DELETE FROM sync_deleted WHERE mtime < ?', now - TOMB_KEEP);
 
@@ -116,7 +119,7 @@ function merge(remote, { replace = false } = {}) {
   db.exec('BEGIN');
   try {
     if (replace) {
-      db.exec('DELETE FROM budgets; DELETE FROM transactions WHERE user_id=1; DELETE FROM accounts WHERE user_id=1; DELETE FROM categories WHERE user_id=1; DELETE FROM sync_deleted;');
+      db.exec('DELETE FROM budgets; DELETE FROM transactions WHERE user_id=1; DELETE FROM accounts WHERE user_id=1; DELETE FROM category_rules WHERE user_id=1; DELETE FROM categories WHERE user_id=1; DELETE FROM sync_deleted;');
       changed++;
     }
     const tomb = (t, sid) => one('SELECT mtime FROM sync_deleted WHERE tbl=? AND sid=?', t, sid)?.mtime ?? -1;
@@ -140,6 +143,9 @@ function merge(remote, { replace = false } = {}) {
       categories: (r) => one('SELECT id, sid, mtime FROM categories WHERE user_id=1 AND name=? AND kind=?', r.name, r.kind),
       transactions: (r) => (r.email_id ? one('SELECT id, sid, mtime FROM transactions WHERE email_id=?', r.email_id) : null),
       accounts: () => null,
+      // aturan sama (pola + kategori) dibuat di dua perangkat -> satu saja
+      category_rules: (r) => one('SELECT r.id, r.sid, r.mtime FROM category_rules r JOIN categories c ON c.id=r.category_id WHERE r.user_id=1 AND lower(r.pattern)=lower(?) AND c.sid=?',
+        String(r.pattern || ''), r.category_id),
     };
     const pendingLinks = [];
     for (const t of TABLES) {
@@ -155,7 +161,7 @@ function merge(remote, { replace = false } = {}) {
           if (!ref) { vals[c] = r[c]; continue; }
           if (t === 'accounts') { pendingLinks.push([r.sid, r[c]]); continue; }
           const id = idOf(ref, r[c]);
-          if (id === undefined) { if (c === 'account_id' || (c === 'to_account_id' && r[c])) orphan = true; vals[c] = null; } else vals[c] = id;
+          if (id === undefined || (id === null && t === 'category_rules')) { if (c === 'account_id' || (c === 'to_account_id' && r[c]) || t === 'category_rules') orphan = true; vals[c] = null; } else vals[c] = id;
         }
         if (orphan) continue;   // akunnya sudah dihapus di perangkat ini
         let loc = one(`SELECT id, sid, mtime FROM ${t} WHERE sid=?`, r.sid);

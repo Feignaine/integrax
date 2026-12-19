@@ -109,6 +109,7 @@ export default {
       if (p === "/me" && m === "DELETE") {
         await env.DB.batch([
           env.DB.prepare("DELETE FROM snapshots WHERE user_id = ?").bind(me.id),
+          env.DB.prepare("DELETE FROM snapshot_history WHERE user_id = ?").bind(me.id),
           env.DB.prepare("DELETE FROM inbox WHERE user_id = ?").bind(me.id),
           env.DB.prepare("DELETE FROM inbox_addr WHERE user_id = ?").bind(me.id),
           env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(me.id),
@@ -127,6 +128,9 @@ export default {
       if (p === "/inbox/ack" && m === "POST") return json(await ackInbox(env, me, await readJson(request, 65536)));
       if (p === "/sync" && m === "GET") return json(await pull(env, me, url.searchParams.get("have")));
       if (p === "/sync" && m === "PUT") return json(await push(env, me, await readJson(request, MAX_JSON)));
+      if (p === "/sync/history" && m === "GET") return json(await listHistory(env, me));
+      const hist = p.match(/^\/sync\/history\/(\d{4}-\d{2}-\d{2})$/);
+      if (hist && m === "GET") return json(await getHistory(env, me, hist[1]));
       throw new Problem(404, "not-found");
     } catch (e) {
       if (e instanceof Problem) return json({ error: e.code, ...(e.extra || {}) }, e.status);
@@ -259,6 +263,13 @@ async function push(env, me, body) {
     res = await env.DB.prepare("INSERT OR IGNORE INTO snapshots (user_id, version, epoch, data, size, updated, device) VALUES (?, 1, ?, ?, ?, ?, ?)")
       .bind(me.id, epoch, packed, text.length, now, device).run();
   } else {
+    // riwayat: simpan isi lama sebelum ditimpa pertama kali hari ini, hapus yang lebih dari HISTORY_DAYS hari
+    const today = wibDay(now);
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO snapshot_history (user_id, day, data, size, updated, device) SELECT user_id, ?, data, size, updated, device FROM snapshots WHERE user_id = ? AND version = ?")
+        .bind(today, me.id, base),
+      env.DB.prepare("DELETE FROM snapshot_history WHERE user_id = ? AND day < ?").bind(me.id, wibDay(now - HISTORY_DAYS * 86400000)),
+    ]);
     // simpan hanya jika versi di server masih sama dengan yang terakhir dilihat perangkat ini
     res = await env.DB.prepare("UPDATE snapshots SET version = version + 1, epoch = ?, data = ?, size = ?, updated = ?, device = ? WHERE user_id = ? AND version = ?")
       .bind(epoch, packed, text.length, now, device, me.id, base).run();
@@ -268,6 +279,22 @@ async function push(env, me, body) {
     throw new Problem(409, "conflict", { version: cur ? cur.version : 0 });
   }
   return { version: base + 1, updated: now };
+}
+
+const HISTORY_DAYS = 14;
+/** Tanggal WIB (UTC+7) dari waktu ms. */
+const wibDay = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
+
+async function listHistory(env, me) {
+  const { results } = await env.DB.prepare("SELECT day, size, updated, device FROM snapshot_history WHERE user_id = ? ORDER BY day DESC")
+    .bind(me.id).all();
+  return { days: results };
+}
+
+async function getHistory(env, me, day) {
+  const row = await env.DB.prepare("SELECT data, updated FROM snapshot_history WHERE user_id = ? AND day = ?").bind(me.id, day).first();
+  if (!row) throw new Problem(404, "not-found");
+  return { day, updated: row.updated, data: JSON.parse(await gunzip(new Uint8Array(row.data))) };
 }
 
 // ── Teruskan email bank ke Integrax ──

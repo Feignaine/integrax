@@ -10,6 +10,7 @@ const mailer = require('./src/mailer');
 const { BANKS, byId: bankById } = require('./src/banks');
 const { parseEmail, htmlToText } = require('./src/bankparse');
 const { parseStatement } = require('./src/statement');
+const insights = require('./src/insights');
 
 let LOGOS = {};
 try { LOGOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'logos', 'index.json'), 'utf8')); } catch {}
@@ -467,7 +468,21 @@ app.post('/api/import/preview', (req, res) => {
   if (account && !store.one('SELECT 1 FROM accounts WHERE id=? AND user_id=?', account, req.user.id)) bad('Akun tidak ditemukan');
   const r = parseStatement({ rows: Array.isArray(rows) ? rows.slice(0, 20000) : undefined, text: text != null ? String(text).slice(0, 3e6) : undefined,
     csv: csv != null ? String(csv).slice(0, 3e6) : undefined });
-  res.json({ ...r, transactions: markDuplicates(req.user.id, account, r.transactions.slice(0, 5000)) });
+  const uid = req.user.id;
+  const catName = new Map(store.all('SELECT id, name FROM categories WHERE user_id=?', uid).map((c) => [c.id, c.name]));
+  const list = markDuplicates(uid, account, r.transactions.slice(0, 5000)).map((t) => {
+    const ruled = insights.ruleCategory(uid, `${t.merchant || ''} ${t.description || ''}`, t.type);
+    return ruled ? { ...t, category: catName.get(ruled) || t.category, rule: true } : t;
+  });
+  // saldo akhir mutasi vs saldo di Integrax (untuk rekonsiliasi)
+  let closing = null;
+  const withBal = list.filter((t) => t.balance != null);
+  if (withBal.length) {
+    const asc = list[0].date <= list[list.length - 1].date;
+    const last = asc ? withBal[withBal.length - 1] : withBal[0];
+    closing = { date: last.date, balance: last.balance, appBalance: account ? insights.balanceAt(uid, account, last.date) : null };
+  }
+  res.json({ ...r, transactions: list, closing });
 });
 app.post('/api/import/commit', (req, res) => {
   const uid = req.user.id;
@@ -485,7 +500,8 @@ app.post('/api/import/commit', (req, res) => {
     const merchant = String(t.merchant || '').slice(0, 80);
     const learned = merchant && store.one(`SELECT category_id FROM transactions WHERE user_id=? AND status='confirmed' AND category_id IS NOT NULL
       AND lower(merchant)=lower(?) AND type=? ORDER BY date DESC LIMIT 1`, uid, merchant, t.type);
-    const cat = learned?.category_id ?? (t.category ? cats.get(`${t.type}|${t.category}`) ?? null : null);
+    const cat = insights.ruleCategory(uid, `${merchant} ${t.description || ''}`, t.type)
+      ?? learned?.category_id ?? (t.category ? cats.get(`${t.type}|${t.category}`) ?? null : null);
     store.run(`INSERT INTO transactions(user_id,date,type,amount,account_id,category_id,description,merchant,source,status,email_id,bank,last4,is_cc)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, uid, t.date, t.type, Math.round(Number(t.amount) * 100) / 100, account, cat,
       String(t.description || '').slice(0, 160), merchant, 'import', acc ? 'confirmed' : 'pending', emailId,
@@ -494,6 +510,26 @@ app.post('/api/import/commit', (req, res) => {
   });
   res.json({ created, skipped });
 });
+
+// ============================================================ wawasan: aturan kategori, transfer, langganan, pengingat, laporan
+app.get('/api/rules', (req, res) => res.json(insights.listRules(req.user.id)));
+app.post('/api/rules', (req, res) => res.json(insights.addRule(req.user.id, req.body.pattern, req.body.category_id, { applyExisting: !!req.body.apply })));
+app.delete('/api/rules/:id', (req, res) => {
+  store.run('DELETE FROM category_rules WHERE id=? AND user_id=?', Number(req.params.id), req.user.id);
+  res.json({ ok: true });
+});
+app.get('/api/transfers/candidates', (req, res) => res.json(insights.transferCandidates(req.user.id)));
+app.post('/api/transfers/merge', (req, res) => res.json(insights.mergeTransfer(req.user.id, req.body.out_id, req.body.in_id)));
+app.post('/api/transfers/dismiss', (req, res) => res.json(insights.dismissTransfer(req.user.id, req.body.key)));
+app.get('/api/recurring', (req, res) => res.json(insights.recurring(req.user.id)));
+app.get('/api/reminders', (req, res) => res.json(insights.reminders(req.user.id)));
+app.get('/api/reminders/schedule', (req, res) => res.json(insights.schedule(req.user.id)));
+app.get('/api/report', (req, res) => {
+  const { month, year } = req.query;
+  res.json(year ? insights.yearReport(req.user.id, year) : insights.report(req.user.id, String(month || new Date().toISOString().slice(0, 7))));
+});
+app.get('/api/accounts/:id/balance-at', (req, res) => res.json({ balance: insights.balanceAt(req.user.id, Number(req.params.id), String(req.query.date || '9999-12-31')) }));
+app.post('/api/accounts/:id/reconcile', (req, res) => res.json(insights.reconcile(req.user.id, Number(req.params.id), Number(req.body.balance), req.body.date || null)));
 
 // ============================================================ review massal
 // Transaksi email yang akunnya belum cocok, dikelompokkan per bank + 4 digit kartu/rekening.

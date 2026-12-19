@@ -40,7 +40,18 @@ Jalan tanpa internet, tanpa iklan. Sinkron antar perangkat opsional: cukup masuk
   jadi transaksi setelah kamu mengaktifkan akses notifikasi.
 - **Teruskan email bank ke Integrax** (butuh sinkronisasi): tiap akun punya alamat pribadi `tx-…@integrax.web.id`.
   Pasang filter penerusan di Gmail sekali saja, lalu email notifikasi bank otomatis jadi transaksi di semua perangkat.
+- **Transfer antar rekening sendiri** terdeteksi otomatis (top-up e-wallet, bayar kartu kredit, pindah dana): gabungkan
+  pasangan keluar–masuk jadi satu transfer, selisih kecil dicatat sebagai biaya admin.
+- **Aturan kategori**: mis. merchant mengandung "GRAB" → Transportasi. Berlaku untuk email, notifikasi, dan impor.
+- **Langganan & tagihan rutin** terdeteksi dari pola bulanan, lengkap dengan total per bulan.
+- **Pengingat**: jatuh tempo kartu kredit, budget hampir habis, tagihan rutin. Muncul di Beranda, juga sebagai
+  notifikasi di Android & PC.
+- **Laporan bulanan & tahunan**: perbandingan dengan bulan lalu, per kategori, merchant terbesar, pengeluaran harian.
+  Bisa disimpan sebagai PDF / dicetak (Android: dibagikan sebagai file).
+- **Cocokkan saldo** dengan m-banking, dan cek saldo akhir mutasi saat impor.
+- **Kunci aplikasi** dengan PIN (dan sidik jari / wajah di Android).
 - **Backup**:
+  - riwayat cloud harian 14 hari terakhir (bila sinkron aktif): kembalikan data ke hari sebelumnya
   - otomatis harian di HP (7 hari terakhir)
   - **Backup sekarang** ke Google Drive / WhatsApp dan **Pulihkan dari file** (juga untuk pindah HP)
   - export CSV untuk Excel
@@ -75,6 +86,8 @@ di Windows pilih **Info selengkapnya → Tetap jalankan**; di Mac buka **Pengatu
 - Izin yang diminta: tidak ada izin khusus saat dipasang. Membaca notifikasi bank hanya aktif kalau kamu sendiri
   menyalakan "akses notifikasi" untuk Integrax; yang dibaca hanya notifikasi aplikasi bank / e-wallet & SMS bank berisi
   nominal, diproses di HP saja.
+- PIN kunci aplikasi disimpan sebagai hash di perangkat saja dan tidak ikut sinkron. Kunci ini mencegah orang lain
+  membuka aplikasi, tapi data di perangkat tidak dienkripsi.
 - Data ikut terhapus jika aplikasi di-uninstall, jadi **simpan backup** secara berkala.
 
 ## Untuk pengembang

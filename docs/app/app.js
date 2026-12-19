@@ -308,6 +308,8 @@ function txModal(t = null, after = () => show(state.view)) {
     <div id="cat-wrap"><label>Kategori</label><select id="tx-cat"></select></div>
     <label>Merchant / pihak</label><input id="tx-merchant" value="${esc(t?.merchant)}" placeholder="mis. Indomaret, Gaji PT X">
     <label>Catatan</label><input id="tx-desc" value="${esc(t?.description)}">
+    <label class="row" id="rule-wrap" style="gap:8px;font-weight:400;display:none"><input type="checkbox" id="tx-rule" style="width:auto">
+      <span class="small">Selalu masukkan <b id="rule-name"></b> ke kategori ini</span></label>
     <div class="actions">
       ${t ? '<button type="button" class="btn danger left" id="tx-del">Hapus</button>' : ''}
       <button type="button" class="btn" id="tx-cancel">Batal</button>
@@ -320,9 +322,16 @@ function txModal(t = null, after = () => show(state.view)) {
     $('#cat-wrap').style.display = v === 'transfer' ? 'none' : '';
     $('#lbl-acc').textContent = v === 'transfer' ? 'Dari akun' : v === 'income' ? 'Masuk ke akun' : 'Bayar pakai';
     $('#tx-cat').innerHTML = categoryOptions(v, t?.type === v ? t.category_id : '');
+    ruleToggle();
+  };
+  const ruleToggle = () => {
+    const m = $('#tx-merchant')?.value.trim();
+    $('#rule-wrap').style.display = m && type !== 'transfer' && $('#tx-cat').value ? '' : 'none';
+    $('#rule-name').textContent = m || '';
   };
   $('#tx-type').onclick = (e) => { const b = e.target.closest('button'); if (b) setType(b.dataset.v); };
   setType(type);
+  $('#tx-merchant').oninput = ruleToggle; $('#tx-cat').onchange = ruleToggle;
   bindPicker($('#tx-acc')); bindPicker($('#tx-to'));
   const amt = $('#tx-amount');
   amt.oninput = () => { const d = amt.value.replace(/\D/g, ''); amt.value = d ? Number(d).toLocaleString('id-ID') : ''; };
@@ -338,13 +347,17 @@ function txModal(t = null, after = () => show(state.view)) {
         account_id: $('#tx-acc').dataset.value, to_account_id: $('#tx-to').dataset.value, category_id: $('#tx-cat').value,
         merchant: $('#tx-merchant').value, description: $('#tx-desc').value };
       if (t) await api('/transactions/' + t.id, { method: 'PUT', body: { ...body, status: 'confirmed' } });
+      else await api('/transactions', { method: 'POST', body });
       if (t && isPending && !t.account_id && t.last4 && body.account_id) {
         // ingat 4 digit kartu/rekening di akun yang dipilih agar email berikutnya otomatis cocok
         const a = accById(body.account_id);
         if (a && !a.last4) await api('/accounts/' + a.id, { method: 'PUT', body: { ...a, last4: t.last4, initial_balance: Math.abs(a.initial_balance) } });
       }
       if (!t) localStorage.lastAccount = body.account_id;
-      else await api('/transactions', { method: 'POST', body });
+      if ($('#tx-rule').checked && body.merchant.trim() && body.category_id) {
+        const r = await api('/rules', { method: 'POST', body: { pattern: body.merchant.trim(), category_id: body.category_id, apply: true } });
+        if (r.applied) toast(`Aturan disimpan · ${r.applied} transaksi lain ikut diperbarui`);
+      }
       $('#modal').close(); toast('Tersimpan ✔'); after();
       if (type === 'expense') budgetWarning(body.category_id, body.date);
     });
@@ -502,7 +515,7 @@ function accountModal(a = null, preset = {}) {
     <div id="w-color"><label>Warna</label><div class="row" id="ac-colors"></div></div>
     ${a ? `<label class="check"><input type="checkbox" id="ac-arch" ${a.archived ? 'checked' : ''}> Arsipkan (sembunyikan dari pilihan & total)</label>` : ''}
     <div class="actions">
-      ${a ? '<button type="button" class="btn danger left" id="ac-del">Hapus</button><button type="button" class="btn left" id="ac-tx">Transaksi</button>' : ''}
+      ${a ? '<button type="button" class="btn danger left" id="ac-del">Hapus</button><button type="button" class="btn left" id="ac-tx">Transaksi</button>' + (a.type === 'debit_card' ? '' : '<button type="button" class="btn left" id="ac-rec" title="Samakan saldo dengan m-banking">⚖️ Cocokkan saldo</button>') : ''}
       <button type="button" class="btn" id="ac-cancel">Batal</button><button type="submit" class="btn primary">Simpan</button>
     </div>`;
 
@@ -557,6 +570,9 @@ function accountModal(a = null, preset = {}) {
 
   $('#ac-cancel').onclick = () => $('#modal').close();
   $('#ac-tx')?.addEventListener('click', () => { $('#modal').close(); Object.assign(state.txFilter, { status: 'confirmed', account: String(a.id) }); show('transactions'); });
+  $('#ac-rec')?.addEventListener('click', () => guard(async () => {
+    const r = await reconcileAccount(a); if (r) { $('#modal').close(); show(state.view); }
+  }));
   $('#ac-del')?.addEventListener('click', () => guard(async () => {
     if (!confirm(`Hapus "${a.name}" beserta SEMUA transaksinya? (Pilih Arsipkan jika hanya ingin menyembunyikan)`)) return;
     await api('/accounts/' + a.id, { method: 'DELETE' }); $('#modal').close(); toast('Akun dihapus'); show(state.view);
@@ -814,11 +830,19 @@ function renderImport(el) {
     list.forEach((t) => { if (t.on == null) t.on = !t.dup; });
     const sum = (ty) => sel().filter((t) => t.type === ty).reduce((a, t) => a + t.amount, 0);
     const dups = list.filter((t) => t.dup).length, unsure = list.filter((t) => t.uncertain).length;
+    // saldo akhir di mutasi vs saldo Integrax setelah transaksi terpilih disimpan
+    const cl = preview.closing && accId() && preview.closing.appBalance != null ? preview.closing : null;
+    const after = cl ? cl.appBalance + sel().filter((t) => t.date <= cl.date).reduce((a, t) => a + (t.type === 'income' ? t.amount : -t.amount), 0) : 0;
+    const gap = cl ? Math.round((cl.balance - after) * 100) / 100 : 0;
+    const recHtml = !cl ? '' : Math.abs(gap) < 1
+      ? `<br>⚖️ Saldo akhir mutasi ${rp(cl.balance)} <b class="income">cocok</b> dengan saldo Integrax setelah impor 👍`
+      : `<br>⚖️ Saldo akhir mutasi (${esc(cl.date)}) <b>${rp(cl.balance)}</b>, di Integrax setelah impor <b>${rp(after)}</b> — selisih <b class="expense">${rp(gap, true)}</b>.
+         <label class="row" style="gap:6px;font-weight:400;margin:4px 0 0"><input type="checkbox" id="imp-rec" style="width:auto"> Sesuaikan saldo Integrax supaya sama (catat selisih sebagai "Penyesuaian saldo")</label>`;
     result.innerHTML = `<div class="notif-preview small">
         <b>${list.length} transaksi</b> terbaca dari ${esc(source.kind)}${preview.columns ? ' (kolom: ' + esc(Object.values(preview.columns).join(', ')) + ')' : ''}.
         ${dups ? `<br>⚠️ ${dups} kemungkinan sudah tercatat — tidak dicentang.` : ''}
         ${unsure ? `<br>❔ ${unsure} arah (masuk/keluar) hanya tebakan — ketuk nominalnya untuk membalik.` : ''}
-        <br>Dipilih: <b class="income">+${rp(sum('income'))}</b> · <b class="expense">−${rp(sum('expense'))}</b></div>
+        <br>Dipilih: <b class="income">+${rp(sum('income'))}</b> · <b class="expense">−${rp(sum('expense'))}</b>${recHtml}</div>
       <div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap">
         <button class="btn small" id="imp-all">Pilih semua</button><button class="btn small" id="imp-none">Kosongkan</button></div>
       <div style="max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px">${list.map((t, i) => `
@@ -845,8 +869,10 @@ function renderImport(el) {
     $('#imp-save', result).onclick = () => guard(async () => {
       $('#imp-save', result).disabled = true;
       const items = sel().map(({ date, type, amount, description, merchant, category }) => ({ date, type, amount, description, merchant, category }));
+      const doRec = $('#imp-rec', result)?.checked;
       const r = await api('/import/commit', { method: 'POST', body: { account_id: accId() || null, items } });
       toast(`✔ ${r.created} transaksi disimpan${r.skipped ? `, ${r.skipped} sudah ada` : ''}`);
+      if (doRec && cl) await reconcileAccount(accById(accId()), { balance: cl.balance, date: cl.date });
       CLOUD()?.changed?.();
       show('email');
     });
@@ -1200,7 +1226,9 @@ function renderCloud(el) {
       <button class="btn" id="cl-now" ${st.syncing ? 'disabled' : ''}>🔄 Sinkron sekarang</button></div>
     <p class="muted small" style="margin-top:10px">Setiap perubahan otomatis tersimpan ke cloud. Masuk dengan email yang sama di perangkat lain
       untuk melihat data yang sama.</p>
-    <details style="margin-top:6px"><summary class="muted small">Perangkat & akun</summary>
+    <details style="margin-top:6px" id="cl-hist"><summary class="muted small">🕘 Riwayat backup (14 hari) — kembalikan data ke hari sebelumnya</summary>
+      <div id="cl-hist-box" style="margin:8px 0"></div></details>
+    <details style="margin-top:6px" id="cl-dev"><summary class="muted small">Perangkat & akun</summary>
       <div id="cl-devices" class="small muted" style="margin:8px 0">Memuat…</div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn" id="cl-logout">Keluar dari perangkat ini</button>
@@ -1216,7 +1244,8 @@ function renderCloud(el) {
     if (!confirm('Hapus akun sinkron dan semua data di cloud?\nData di tiap perangkat tetap ada, tapi tidak lagi tersinkron.')) return;
     await c.deleteCloud(); renderCloud(el); toast('Data cloud dihapus');
   });
-  $('details', el).addEventListener('toggle', (e) => {
+  $('#cl-hist', el).addEventListener('toggle', (e) => { if (e.target.open) guard(() => renderCloudHistory($('#cl-hist-box', el))); });
+  $('#cl-dev', el).addEventListener('toggle', (e) => {
     if (!e.target.open) return;
     guard(async () => {
       const me = await c.account();

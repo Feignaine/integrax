@@ -193,6 +193,20 @@ window.IntegraxCloud = {
     inboxInfo.confirm = null; emit();
     if (c) await call('/inbox/ack', { method: 'POST', body: { ids: [c.id] } }).catch(() => {});
   },
+  /** Riwayat backup harian di cloud (14 hari). */
+  async history() { return (await call('/sync/history')).days || []; },
+  /** Kembalikan data ke kondisi hari tertentu: data di perangkat ini diganti, lalu cloud & perangkat lain ikut. */
+  async restoreHistory(day) {
+    const r = await call('/sync/history/' + encodeURIComponent(day));
+    if (!r.data) throw new Error('Riwayat tidak ditemukan');
+    if (running) await running;
+    sync.merge(r.data, { replace: true });
+    st.forceReplace = true;
+    await env.save(true);
+    await persist();
+    window.dispatchEvent(new CustomEvent('integrax:synced', { detail: { changed: 1 } }));
+    return syncNow();
+  },
   async deleteCloud() {
     await call('/me', { method: 'DELETE' });
     st = {}; await persist();

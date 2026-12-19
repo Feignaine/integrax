@@ -69,6 +69,14 @@ CREATE TABLE IF NOT EXISTS budgets(
   category_id INTEGER PRIMARY KEY REFERENCES categories(id) ON DELETE CASCADE,
   amount REAL NOT NULL CHECK(amount > 0)
 );
+-- aturan kategori: transaksi yang merchant/keterangannya mengandung pola otomatis masuk kategori ini
+CREATE TABLE IF NOT EXISTS category_rules(
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  pattern TEXT NOT NULL,
+  category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS user_settings(
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

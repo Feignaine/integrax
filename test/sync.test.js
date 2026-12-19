@@ -102,12 +102,22 @@ syncDev(A); syncDev(B);
 check('hapus akun ikut tersinkron', !(B.use(), B.store).one("SELECT 1 AS x FROM accounts WHERE name='Debit BCA'"));
 check('akhir: A & B sama persis', strip(A.use().exportData()) === strip(B.use().exportData()));
 
+// ---- aturan kategori ikut tersinkron (dengan kategori ter-remap) dan tidak dobel
+A.use(); A.store.run("INSERT INTO category_rules(user_id,pattern,category_id) VALUES(1,'GRAB',?)", cat(A.store, 'Transportasi'));
+syncDev(A); syncDev(B);
+B.use();
+check('aturan kategori sampai di B', B.store.one("SELECT c.name FROM category_rules r JOIN categories c ON c.id=r.category_id WHERE r.pattern='GRAB'")?.name === 'Transportasi');
+B.store.run("INSERT INTO category_rules(user_id,pattern,category_id) VALUES(1,'grab',?)", cat(B.store, 'Transportasi'));
+syncDev(B); syncDev(A); syncDev(B);
+check('aturan sama dari 2 perangkat tidak dobel', (A.use(), A.store).one('SELECT COUNT(*) AS n FROM category_rules').n === 1);
+
 // ---- ganti total (pulihkan backup) → perangkat lain mengganti, bukan menggabung
 const C = device('C');
 C.store.run("INSERT INTO accounts(user_id,name,type) VALUES(1,'Dompet','cash')");
 const replaced = JSON.parse(JSON.stringify(C.use().exportData()));
 B.use().merge(replaced, { replace: true });
-check('replace: B hanya berisi data backup', B.store.one('SELECT COUNT(*) AS n FROM accounts').n === 1 && B.store.one('SELECT COUNT(*) AS n FROM transactions').n === 0);
+check('replace: B hanya berisi data backup', B.store.one('SELECT COUNT(*) AS n FROM accounts').n === 1 && B.store.one('SELECT COUNT(*) AS n FROM transactions').n === 0
+  && B.store.one('SELECT COUNT(*) AS n FROM category_rules').n === 0);
 
 console.log(`\n${pass} lulus, ${fail} gagal`);
 try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}

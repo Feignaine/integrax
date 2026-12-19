@@ -1,13 +1,13 @@
 {
   "name": "integrax",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Integrax offline untuk Android & iPhone (data di HP, tanpa server)",
   "scripts": {
     "build": "node build.js",
     "sync": "node build.js && npx cap sync android",
     "apk": "node build.js && npx cap sync android && node build-apk.js",
-    "test": "node core/test/parser.test.js && node core/test/statement.test.js && node test/sync.test.js",
+    "test": "node core/test/parser.test.js && node core/test/statement.test.js && node core/test/insights.test.js && node test/sync.test.js",
     "web": "node build-web.js",
     "desktop": "cd desktop && npm run start"
   },
@@ -17,6 +17,7 @@
     "@capacitor/clipboard": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.2",
     "fflate": "^0.8.4",
     "path-browserify": "^1.0.1",

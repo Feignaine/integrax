@@ -55,6 +55,14 @@ check('20.000 transaksi muat (dikompres)', r.status === 200 && r.data.version ==
 r = await call('/sync?have=1', { token: A });
 check('ambil 20.000 transaksi utuh', r.data.data.transactions.length === 20000);
 
+r = await call('/sync/history', { token: A });
+const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+check('riwayat: isi sebelum ditimpa pertama kali hari ini tersimpan', r.status === 200 && r.data.days.length === 1 && r.data.days[0].day === today, r.data);
+await call('/sync', { method: 'PUT', token: A, body: { base: 2, epoch: 'e1', data: snap1 } });
+r = await call('/sync/history/' + today, { token: A });
+check('riwayat hari ini tetap versi awal (tidak ikut tertimpa)', r.status === 200 && r.data.data.accounts[0].name === 'BCA' && r.data.data.transactions.length === 0, r.status);
+check('riwayat tanggal lain → 404', (await call('/sync/history/2001-01-01', { token: A })).status === 404);
+
 check('keluar', (await call('/auth/logout', { method: 'POST', token: A })).status === 200);
 check('token lama tidak berlaku', (await call('/sync', { token: A })).status === 401);
 

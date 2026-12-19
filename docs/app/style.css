@@ -197,3 +197,35 @@ body.offline .topbar { padding-top: calc(10px + env(safe-area-inset-top, 0px)); 
 body.offline .fab { bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 body.offline main { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 label.btn { display: inline-block; font-size: inherit; color: var(--text); margin: 0; }
+
+/* kunci aplikasi */
+body.applocked { overflow: hidden; }
+#applock { position: fixed; inset: 0; z-index: 9999; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+.lockbox { text-align: center; width: 100%; max-width: 300px; }
+.lockbox h2 { margin: 10px 0 4px; }
+.lockbox .dots { display: flex; gap: 12px; justify-content: center; margin: 18px 0 22px; }
+.lockbox .dots i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--muted); }
+.lockbox .dots i.on { background: var(--primary); border-color: var(--primary); }
+.lockbox .dots.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.lockbox .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.lockbox .pad button { height: 62px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 24px; cursor: pointer; aspect-ratio: 1; margin: 0 auto; }
+.lockbox .pad button:active { background: var(--line); }
+.linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; margin-top: 18px; cursor: pointer; font-size: 14px; }
+
+/* laporan */
+table.rep { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.rep th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 6px; }
+table.rep td { padding: 6px; border-top: 1px solid var(--line); vertical-align: top; }
+table.rep td .bar { margin-top: 4px; }
+.printhead { display: none; }
+@media print {
+  .topbar, .fab, .noprint, #toast, #dash-insights { display: none !important; }
+  body { background: #fff; color: #111; }
+  .printhead { display: block; margin-bottom: 12px; font-size: 18px; }
+  .card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+  main { padding: 0; max-width: none; }
+}
+#dash-insights { margin-top: 14px; }
+#dash-insights:empty { display: none; }
+#dash-insights > :last-child { margin-bottom: 0 !important; }

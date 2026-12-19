@@ -11,6 +11,7 @@ globalThis.process = globalThis.process || { env: {}, versions: {} };
 const NATIVE = Capacitor.isNativePlatform();
 const ShareIn = NATIVE ? registerPlugin('ShareIn') : null;
 const NotifReader = NATIVE ? registerPlugin('NotifReader') : null;
+const Biometric = NATIVE ? registerPlugin('Biometric') : null;
 
 // ------------------------------------------------------------ penyimpanan (IndexedDB)
 const idb = () => new Promise((ok, fail) => {
@@ -211,6 +212,29 @@ window.IntegraxNative = {
     openAppInfo: () => NotifReader.openAppInfo(),
     recent: () => notifRecent.slice(),
     pull: () => pullNotifs(),
+  } : null,
+  /** Sidik jari / wajah untuk kunci aplikasi (Android). */
+  biometric: Biometric ? {
+    available: async () => (await Biometric.available()).available,
+    verify: async (reason) => (await Biometric.verify({ reason })).ok === true,
+  } : null,
+  /** Notifikasi pengingat (Android): jadwal lama diganti seluruhnya dengan daftar baru. */
+  reminders: NATIVE ? {
+    async schedule(list) {
+      const { LocalNotifications } = require('@capacitor/local-notifications');
+      let perm = await LocalNotifications.checkPermissions();
+      if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') perm = await LocalNotifications.requestPermissions();
+      if (perm.display !== 'granted') return false;
+      const pending = await LocalNotifications.getPending();
+      if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+      const idOf = (k) => { let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 2000000000 + 1; };
+      const now = Date.now();
+      const items = list.filter((n) => n.at > now - 60000).slice(0, 60).map((n) => ({
+        id: idOf(n.key), title: n.title, body: n.body, schedule: { at: new Date(Math.max(n.at, now + 1500)), allowWhileIdle: true },
+      }));
+      if (items.length) await LocalNotifications.schedule({ notifications: items });
+      return true;
+    },
   } : null,
   /** Teks yang dibagikan dari aplikasi lain (Gmail, m-banking, SMS) lewat menu "Bagikan". */
   async onShared(cb) {

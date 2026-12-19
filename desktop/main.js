@@ -34,6 +34,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(ORIGIN)) { e.preventDefault(); external(url); } });
 }
 
+if (process.platform === 'win32') app.setAppUserModelId('id.integrax.desktop');   // agar notifikasi Windows tampil atas nama Integrax
 app.whenReady().then(() => {
   // layani file aplikasi dari folder www, tidak bisa keluar dari folder itu
   protocol.handle('app', (req) => {
@@ -47,7 +48,7 @@ app.whenReady().then(() => {
   });
 
   // izin: hanya baca/tulis clipboard (tombol "Tempel dari clipboard"); sisanya ditolak
-  const allowed = new Set(['clipboard-read', 'clipboard-sanitized-write']);
+  const allowed = new Set(['clipboard-read', 'clipboard-sanitized-write', 'notifications']);   // notifikasi = pengingat tagihan/budget
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(allowed.has(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => allowed.has(perm));
 
