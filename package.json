@@ -1,6 +1,6 @@
 {
   "name": "integrax",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Integrax offline untuk Android & iPhone (data di HP, tanpa server)",
   "scripts": {
