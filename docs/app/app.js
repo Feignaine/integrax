@@ -1005,7 +1005,7 @@ views.settings = async (root) => {
       <div class="row" style="gap:14px">${avatar(u, 52)}
         <div style="flex:1;min-width:200px"><label style="margin-top:0">Nama</label>
           <div class="row" style="flex-wrap:nowrap"><input id="pf-name" value="${esc(u.name)}"><button class="btn" id="pf-save">Simpan</button></div>
-          <div class="muted small" style="margin-top:4px">${OFFLINE ? (DESKTOP ? 'Data tersimpan di komputer ini saja' : 'Data tersimpan di HP ini saja') : esc(u.email)} ${u.is_admin ? '<span class="badge mail">admin</span>' : ''}</div></div>
+          <div class="muted small" style="margin-top:4px">${OFFLINE ? (window.IntegraxCloud?.state().signedIn ? '☁️ Tersimpan di perangkat ini & tersinkron ke cloud' : DESKTOP ? 'Data tersimpan di komputer ini saja' : 'Data tersimpan di HP ini saja') : esc(u.email)} ${u.is_admin ? '<span class="badge mail">admin</span>' : ''}</div></div>
       </div>
     </div>
     ${u.is_admin ? '<div class="card" style="margin-top:14px" id="admin"></div>' : ''}
