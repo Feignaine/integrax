@@ -1,0 +1,99 @@
+{
+  "name": "integrax-desktop",
+  "productName": "Integrax",
+  "version": "1.1.0",
+  "description": "Integrax: catat pemasukan, pengeluaran & cashflow. Data tersimpan di komputer kamu.",
+  "author": "Integrax",
+  "homepage": "https://github.com/Feignaine/integrax",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-www": "node prepare.js",
+    "start": "node prepare.js && electron .",
+    "dist": "node prepare.js && electron-builder --publish never",
+    "dist:win": "node prepare.js && electron-builder --win --publish never",
+    "dist:mac": "node prepare.js && electron-builder --mac --publish never",
+    "dist:linux": "node prepare.js && electron-builder --linux --publish never"
+  },
+  "build": {
+    "appId": "id.integrax.desktop",
+    "productName": "Integrax",
+    "copyright": "Integrax",
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "artifactName": "Integrax-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Integrax-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Integrax"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.finance",
+      "identity": "-",
+      "artifactName": "Integrax-Mac.${ext}",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office;Finance",
+      "maintainer": "Integrax <integrax@users.noreply.github.com>",
+      "synopsis": "Catat pemasukan, pengeluaran & cashflow",
+      "artifactName": "Integrax-Linux.${ext}"
+    },
+    "electronLanguages": [
+      "en-US",
+      "id"
+    ],
+    "compression": "maximum"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
+  }
+}

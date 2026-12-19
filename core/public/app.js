@@ -22,6 +22,8 @@ const OFFLINE = !!window.INTEGRAX_OFFLINE;
 const NATIVE = () => window.IntegraxNative || null;
 /** Versi web offline (PWA, mis. iPhone): sama seperti Android tapi tanpa "Bagikan → Integrax" & backup otomatis. */
 const WEBAPP = OFFLINE && !window.IntegraxNative?.native;
+/** Aplikasi PC (Windows/macOS/Linux, lihat desktop/). */
+const DESKTOP = OFFLINE && !!window.IntegraxDesktop;
 
 const state = { view: 'dashboard', user: null, month: thisMonth(), accounts: [], netWorth: {}, categories: [], banks: [], providers: {},
   txFilter: { status: 'confirmed', account: '', type: '', q: '', category: '' } };
@@ -673,7 +675,7 @@ async function offlineNotif(root) {
     <div class="card" style="margin-top:14px" id="review-card"><h2>🧾 Perlu review</h2><div id="review"></div></div>
     <div class="card" style="margin-top:14px"><h2>💡 Tips</h2>
       <ul class="muted small" style="padding-left:18px;margin:0">
-        <li>${WEBAPP ? 'Di Gmail / notifikasi: tekan lama teks → <b>Salin</b>, lalu buka Integrax → <b>Tempel</b>.' : 'Di Gmail: buka email bank → ⋮ → <b>Teruskan</b> tidak perlu; cukup tekan lama teks → Salin, atau ⋮ → <b>Bagikan</b>.'}</li>
+        <li>${DESKTOP ? 'Di Gmail / email bank: blok teks notifikasinya → <b>Ctrl+C</b> (Mac: ⌘+C), lalu tekan <b>Tempel</b> di sini.' : WEBAPP ? 'Di Gmail / notifikasi: tekan lama teks → <b>Salin</b>, lalu buka Integrax → <b>Tempel</b>.' : 'Di Gmail: buka email bank → ⋮ → <b>Teruskan</b> tidak perlu; cukup tekan lama teks → Salin, atau ⋮ → <b>Bagikan</b>.'}</li>
         <li>Tambahkan 4 digit kartu/rekening di <b>Akun & Kartu</b> agar transaksi otomatis cocok ke akun yang benar.</li>
         <li>Tracking email otomatis penuh tersedia di versi server/VPS.</li></ul></div>`;
   const pbody = () => ({ sender: $('#p-from').value, subject: $('#p-subj').value, text: $('#p-text').value });
@@ -907,6 +909,92 @@ async function renderReview(el) {
   };
 }
 
+// ================================================================= sinkron cloud (versi offline: Android, iPhone, PC)
+const CLOUD = () => window.IntegraxCloud;
+function agoText(ms) {
+  if (!ms) return 'belum pernah';
+  const s = Math.round((Date.now() - ms) / 1000);
+  if (s < 45) return 'baru saja';
+  if (s < 3600) return Math.round(s / 60) + ' menit lalu';
+  if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
+  return new Date(ms).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function renderCloud(el) {
+  if (!el) return;
+  const c = CLOUD(), st = c.state();
+  if (renderCloud.off) renderCloud.off();
+  renderCloud.off = c.onChange(() => { if (document.body.contains(el) && !el.querySelector('input:focus')) renderCloud(el); });
+  if (!st.signedIn) {
+    const pending = renderCloud.pendingEmail || '';
+    el.innerHTML = `<h2>☁️ Sinkronisasi & backup cloud</h2>
+      <p class="muted small">Masuk dengan email supaya data otomatis tersimpan di cloud dan sama di semua perangkat
+        (Android, iPhone, PC). Tidak perlu password: cukup kode yang dikirim ke email.</p>
+      ${st.error ? `<p class="small" style="color:var(--red,#e5484d)">${esc(st.error)}</p>` : ''}
+      <div id="cl-step1" ${pending ? 'hidden' : ''}>
+        <label>Email</label><input id="cl-email" type="email" inputmode="email" autocomplete="email" placeholder="nama@gmail.com" value="${esc(pending)}">
+        <button class="btn primary wide" id="cl-send" style="margin-top:10px">Kirim kode</button></div>
+      <div id="cl-step2" ${pending ? '' : 'hidden'}>
+        <p class="small">Kode 6 digit sudah dikirim ke <b>${esc(pending)}</b>. Cek juga folder Spam.</p>
+        <label>Kode</label><input id="cl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn primary" id="cl-verify">Masuk & sinkronkan</button>
+          <button class="btn" id="cl-back">Ganti email / kirim ulang</button></div></div>
+      <p class="muted small" style="margin-top:10px">Data yang sudah ada di perangkat ini akan digabung dengan data di cloud, tidak ada yang hilang.</p>`;
+    $('#cl-send', el).onclick = () => guard(async () => {
+      const email = $('#cl-email', el).value.trim();
+      $('#cl-send', el).disabled = true;
+      try { await c.start(email); renderCloud.pendingEmail = email; renderCloud(el); toast('Kode dikirim ✉️'); $('#cl-code', el)?.focus(); }
+      finally { const b = $('#cl-send', el); if (b) b.disabled = false; }
+    });
+    $('#cl-back', el).onclick = () => { renderCloud.pendingEmail = ''; renderCloud(el); };
+    $('#cl-verify', el).onclick = () => guard(async () => {
+      $('#cl-verify', el).disabled = true;
+      try {
+        const r = await c.verify(renderCloud.pendingEmail, $('#cl-code', el).value);
+        renderCloud.pendingEmail = '';
+        toast(r.error ? '⚠️ ' + r.error : 'Tersinkron ☁️✔'); renderCloud(el);
+      } finally { const b = $('#cl-verify', el); if (b) b.disabled = false; }
+    });
+    return;
+  }
+  el.innerHTML = `<h2>☁️ Sinkronisasi & backup cloud</h2>
+    <div class="row spread" style="gap:10px;flex-wrap:wrap">
+      <div><div>Masuk sebagai <b>${esc(st.email)}</b></div>
+        <div class="small ${st.error ? '' : 'muted'}" style="${st.error ? 'color:var(--red,#e5484d)' : ''}">${st.syncing ? '🔄 Menyinkronkan…'
+          : st.error ? '⚠️ ' + esc(st.error) + ' · terakhir tersinkron ' + agoText(st.last) : '✅ Tersinkron ' + agoText(st.last)}</div></div>
+      <button class="btn" id="cl-now" ${st.syncing ? 'disabled' : ''}>🔄 Sinkron sekarang</button></div>
+    <p class="muted small" style="margin-top:10px">Setiap perubahan otomatis tersimpan ke cloud. Masuk dengan email yang sama di perangkat lain
+      untuk melihat data yang sama.</p>
+    <details style="margin-top:6px"><summary class="muted small">Perangkat & akun</summary>
+      <div id="cl-devices" class="small muted" style="margin:8px 0">Memuat…</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn" id="cl-logout">Keluar dari perangkat ini</button>
+        <button class="btn danger" id="cl-delete">Hapus data cloud</button></div>
+      <p class="muted small">Keluar tidak menghapus data di perangkat ini. "Hapus data cloud" menghapus akun & salinan cloud;
+        data di tiap perangkat tetap ada.</p></details>`;
+  $('#cl-now', el).onclick = () => guard(async () => { const r = await c.syncNow(); toast(r.error ? '⚠️ ' + r.error : 'Tersinkron ✔'); });
+  $('#cl-logout', el).onclick = () => guard(async () => {
+    if (!confirm('Keluar dari sinkronisasi di perangkat ini? Data di perangkat ini tetap ada.')) return;
+    await c.logout(); renderCloud(el); toast('Sudah keluar');
+  });
+  $('#cl-delete', el).onclick = () => guard(async () => {
+    if (!confirm('Hapus akun sinkron dan semua data di cloud?\nData di tiap perangkat tetap ada, tapi tidak lagi tersinkron.')) return;
+    await c.deleteCloud(); renderCloud(el); toast('Data cloud dihapus');
+  });
+  $('details', el).addEventListener('toggle', (e) => {
+    if (!e.target.open) return;
+    guard(async () => {
+      const me = await c.account();
+      const box = $('#cl-devices', el);
+      box.innerHTML = (me.devices || []).map((d) => `<div class="row spread" style="padding:4px 0">
+        <span>${d.current ? '📍' : '💻'} ${esc(d.device || 'Perangkat')} ${d.current ? '<b>(ini)</b>' : ''} · aktif ${agoText(d.used)}</span>
+        ${d.current ? '' : `<button class="btn small" data-rmdev="${d.id}">Keluarkan</button>`}</div>`).join('')
+        + (me.cloud ? `<div style="margin-top:6px">Data cloud: ${(me.cloud.size / 1024).toFixed(0)} KB, disimpan ${agoText(me.cloud.updated)}${me.cloud.device ? ' dari ' + esc(me.cloud.device) : ''}</div>` : '');
+      $$('[data-rmdev]', box).forEach((b) => b.onclick = () => guard(async () => { await c.removeDevice(b.dataset.rmdev); b.closest('.row').remove(); toast('Perangkat dikeluarkan'); }));
+    });
+  });
+}
+
 // ================================================================= pengaturan
 views.settings = async (root) => {
   const catList = (kind) => state.categories.filter((c) => c.kind === kind).map((c) =>
@@ -917,18 +1005,20 @@ views.settings = async (root) => {
       <div class="row" style="gap:14px">${avatar(u, 52)}
         <div style="flex:1;min-width:200px"><label style="margin-top:0">Nama</label>
           <div class="row" style="flex-wrap:nowrap"><input id="pf-name" value="${esc(u.name)}"><button class="btn" id="pf-save">Simpan</button></div>
-          <div class="muted small" style="margin-top:4px">${OFFLINE ? 'Data tersimpan di HP ini saja' : esc(u.email)} ${u.is_admin ? '<span class="badge mail">admin</span>' : ''}</div></div>
+          <div class="muted small" style="margin-top:4px">${OFFLINE ? (DESKTOP ? 'Data tersimpan di komputer ini saja' : 'Data tersimpan di HP ini saja') : esc(u.email)} ${u.is_admin ? '<span class="badge mail">admin</span>' : ''}</div></div>
       </div>
     </div>
     ${u.is_admin ? '<div class="card" style="margin-top:14px" id="admin"></div>' : ''}
+    ${OFFLINE && window.IntegraxCloud ? '<div class="card" style="margin-top:14px" id="cloud"></div>' : ''}
     ${OFFLINE ? `<div class="card" style="margin-top:14px"><h2>💾 Backup & pulihkan</h2>
-      <p class="muted small">${WEBAPP ? 'Semua data ada di browser HP ini dan <b>ikut terhapus bila Integrax dihapus dari layar utama</b> atau data Safari/browser dibersihkan. Simpan backup ke iCloud Drive / Google Drive / WhatsApp secara berkala.'
+      <p class="muted small">${DESKTOP ? 'Semua data tersimpan di komputer ini dan tetap aman saat aplikasi di-update. Simpan backup ke Google Drive / flashdisk secara berkala, juga untuk pindah komputer atau ke HP.'
+        : WEBAPP ? 'Semua data ada di browser HP ini dan <b>ikut terhapus bila Integrax dihapus dari layar utama</b> atau data Safari/browser dibersihkan. Simpan backup ke iCloud Drive / Google Drive / WhatsApp secara berkala.'
         : 'Semua data ada di HP ini. Integrax menyimpan backup otomatis harian di memori aplikasi (7 hari terakhir),\n        tapi <b>ikut terhapus bila aplikasi di-uninstall</b>. Simpan backup ke Google Drive / WhatsApp secara berkala.'}</p>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn primary" id="bk-export">⬆️ Backup sekarang</button>
         <label class="btn" style="margin:0">⬇️ Pulihkan dari file<input type="file" id="bk-import" hidden></label>
         <button class="btn" id="bk-csv">📊 Export CSV (Excel)</button></div>
-      <p class="muted small" style="margin-top:10px">Pindah HP: backup di HP lama → pasang Integrax di HP baru → Pulihkan dari file.</p></div>`
+      <p class="muted small" style="margin-top:10px">Pindah perangkat: backup di perangkat lama → pasang Integrax di perangkat baru (HP atau komputer) → Pulihkan dari file.</p></div>`
       : '<div class="card" style="margin-top:14px" id="security"></div>'}
     ${authSt.site === 'admin' ? '' : `
     <div class="grid g2" style="margin-top:14px">
@@ -949,6 +1039,7 @@ views.settings = async (root) => {
     state.user.name = $('#pf-name').value.trim(); renderUserChip(); toast('Nama disimpan ✔');
   });
   if (OFFLINE) {
+    if (window.IntegraxCloud) renderCloud($('#cloud', root));
     $('#bk-export', root).onclick = () => guard(async () => { await NATIVE().exportBackup(); });
     $('#bk-csv', root).onclick = () => guard(async () => {
       const csv = await fetch('/api/export.csv').then((r) => r.text());
@@ -958,7 +1049,7 @@ views.settings = async (root) => {
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
       const info = await NATIVE().inspectBackup(f);
-      if (!confirm(`Pulihkan backup "${f.name}"?\nIsi: ${info.accounts} akun, ${info.transactions} transaksi.\n\nData di HP sekarang akan DIGANTI.`)) return;
+      if (!confirm(`Pulihkan backup "${f.name}"?\nIsi: ${info.accounts} akun, ${info.transactions} transaksi.\n\nData di ${DESKTOP ? 'komputer' : 'HP'} sekarang akan DIGANTI${window.IntegraxCloud?.state().signedIn ? ', begitu juga di cloud dan semua perangkat yang tersinkron' : ''}.`)) return;
       await NATIVE().restoreBackup(f);
     });
   } else renderSecurity($('#security', root));
@@ -1227,6 +1318,11 @@ async function startApp() {
     document.body.classList.add('offline');
     const tab = $('#tabs [data-view="email"]');
     if (tab) tab.innerHTML = '📥 <span>Notif Bank</span>';
+    // data baru dari perangkat lain (sinkron cloud) → tampilkan ulang, kecuali sedang mengisi form
+    window.addEventListener('integrax:synced', () => {
+      if ($('#modal')?.open || document.activeElement?.matches?.('input, textarea, select')) return;
+      show(state.view);
+    });
     // teks yang dibagikan dari Gmail / m-banking / SMS ("Bagikan → Integrax")
     NATIVE()?.onShared?.((text, subject) => {
       state.sharedText = subject ? `${subject}\n${text}` : text;

@@ -1,0 +1,15 @@
+# Integrax Sync: akun (masuk dengan kode dari email) + simpanan cloud data tiap pengguna, agar HP, iPhone & PC tersinkron.
+# Kunci email bersifat rahasia: wrangler secret put RESEND_API_KEY
+name = "integrax-sync"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Ganti ke "Integrax <noreply@integrax.web.id>" setelah domain integrax.web.id diverifikasi di Resend.
+EMAIL_FROM = "Integrax <noreply@graxify.my.id>"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "integrax-sync"
+database_id = "2a6eebba-3a43-4cae-b7b3-53e90c0c0773"
+migrations_dir = "migrations"

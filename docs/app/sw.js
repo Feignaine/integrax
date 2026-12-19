@@ -1,5 +1,5 @@
 // Integrax web offline — dibuat otomatis oleh build-web.js
-const CACHE = 'integrax-562dc5b4a9eb';
+const CACHE = 'integrax-ea321d12449b';
 const ASSETS = ["./","app.js","favicon.ico","icon-180.png","icon-512.png","local.js","logo.svg","logos/amar.png","logos/astrapay.png","logos/bankdki.png","logos/bca.png","logos/bjb.png","logos/bni.png","logos/bri.png","logos/bsi.png","logos/btn.png","logos/cimb.png","logos/citi.png","logos/dana.png","logos/danamon.png","logos/dbs.png","logos/gopay.png","logos/hibank.png","logos/hsbc.png","logos/index.json","logos/jago.png","logos/jenius.png","logos/kbbank.png","logos/krom.png","logos/linebank.png","logos/mandiri.png","logos/maybank.png","logos/mega.png","logos/ocbc.png","logos/panin.png","logos/permata.png","logos/raya.png","logos/seabank.png","logos/shopeepay.png","logos/sinarmas.png","logos/superbank.png","logos/tmrw.png","manifest.json","sql-wasm-browser.wasm","style.css"];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()

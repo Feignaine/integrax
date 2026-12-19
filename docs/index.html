@@ -3,96 +3,228 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Integrax — Download untuk Android &amp; iPhone</title>
-<meta name="description" content="Integrax: catat pemasukan, pengeluaran & cashflow. Gratis, offline, data tersimpan di HP kamu.">
-<meta property="og:title" content="Integrax — Money tracker offline">
-<meta property="og:description" content="Catat pemasukan, pengeluaran, budget & notifikasi bank. Gratis, tanpa akun, data di HP kamu.">
+<title>Integrax: catat keuangan simpel, tersinkron di semua perangkat</title>
+<meta name="description" content="Integrax: aplikasi pencatat pemasukan, pengeluaran, budget & cashflow. Baca notifikasi bank otomatis, 47 bank & e-wallet, sinkron di Android, iPhone, Windows, Mac & Linux. Gratis.">
+<meta property="og:title" content="Integrax: catat keuangan simpel">
+<meta property="og:description" content="Pemasukan, pengeluaran, budget & notifikasi bank. Gratis, tersinkron di HP & PC.">
 <meta property="og:image" content="icon-180.png">
+<meta property="og:type" content="website">
 <meta name="theme-color" content="#5B3DF5">
 <link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
-  :root{--a:#5B3DF5;--b:#00C2FF;--t:#14142b;--m:#5d5f7a}
+  :root{--a:#5B3DF5;--a2:#4361F6;--b:#00C2FF;--t:#14142b;--m:#5d5f7a;--bg:#f7f6ff;--card:#fff;--line:#e8e6f5}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);
-    background:linear-gradient(160deg,#f3f0ff 0%,#eef7ff 60%,#fff 100%);min-height:100vh}
-  main{max-width:560px;margin:0 auto;padding:48px 22px 32px;text-align:center}
-  .logo{width:112px;height:112px;border-radius:28px;box-shadow:0 14px 40px rgba(91,61,245,.35)}
-  h1{font-size:40px;margin:18px 0 6px;letter-spacing:-.5px}
-  .tag{color:var(--m);font-size:17px;margin:0 0 28px;line-height:1.5}
-  .dl{display:inline-flex;align-items:center;gap:10px;padding:16px 30px;border-radius:16px;
-    background:linear-gradient(135deg,var(--a),#4361F6 55%,var(--b));color:#fff;font-weight:700;
-    font-size:18px;text-decoration:none;box-shadow:0 10px 28px rgba(67,97,246,.4)}
-  .dl:active{transform:scale(.98)}
-  .btns{display:flex;flex-direction:column;align-items:center;gap:12px}
-  .dl.ios{background:#14142b;box-shadow:0 10px 28px rgba(20,20,43,.25)}
-  .dl{min-width:250px;justify-content:center}
-  .meta{color:var(--m);font-size:13px;margin-top:10px}
-  .feat{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 0;text-align:left}
-  .feat div{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 10px rgba(20,20,43,.06);font-size:14px;line-height:1.4}
-  .feat b{display:block;margin-bottom:2px}
-  details{background:#fff;border-radius:14px;padding:14px 16px;text-align:left;box-shadow:0 2px 10px rgba(20,20,43,.06);margin-bottom:12px}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);background:var(--bg);line-height:1.55}
+  a{color:var(--a)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+  nav{position:sticky;top:0;z-index:5;background:rgba(247,246,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:22px;height:62px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;color:var(--t);text-decoration:none;letter-spacing:-.3px}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  .brand b{color:var(--a)}
+  nav .links{margin-left:auto;display:flex;gap:20px}
+  nav .links a{color:var(--m);text-decoration:none;font-weight:600;font-size:15px}
+  nav .links a:hover{color:var(--a)}
+  .hero{padding:64px 0 40px;background:radial-gradient(1200px 500px at 80% -10%,rgba(0,194,255,.18),transparent 60%),radial-gradient(900px 500px at 0% 0%,rgba(91,61,245,.16),transparent 60%)}
+  .hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+  .pill{display:inline-block;background:#ece8ff;color:var(--a);font-weight:700;font-size:13px;padding:6px 12px;border-radius:99px}
+  h1{font-size:48px;line-height:1.1;margin:16px 0 14px;letter-spacing:-1.2px}
+  h1 span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:18px;color:var(--m);margin:0 0 26px;max-width:560px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;border:0;cursor:pointer}
+  .btn.primary{background:linear-gradient(135deg,var(--a),var(--a2) 55%,var(--b));color:#fff;box-shadow:0 10px 28px rgba(67,97,246,.35)}
+  .btn.ghost{background:#fff;color:var(--t);border:1px solid var(--line)}
+  .btn:active{transform:scale(.98)}
+  .small{font-size:13px;color:var(--m)}
+  .phone{justify-self:center;width:280px;border-radius:38px;padding:10px;background:#0f1020;box-shadow:0 30px 70px rgba(20,20,60,.35)}
+  .phone img{width:100%;display:block;border-radius:30px}
+  section{padding:64px 0}
+  h2{font-size:34px;letter-spacing:-.6px;margin:0 0 8px}
+  .sub{color:var(--m);margin:0 0 30px;font-size:17px}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .feat .ic{font-size:26px}
+  .feat h3{margin:8px 0 4px;font-size:17px}
+  .feat p{margin:0;color:var(--m);font-size:15px}
+  .dl .card{display:flex;flex-direction:column;gap:6px;position:relative}
+  .dl .card.me{border:2px solid var(--a);box-shadow:0 10px 30px rgba(91,61,245,.15)}
+  .dl .card.me::after{content:"Perangkatmu";position:absolute;top:14px;right:14px;background:var(--a);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px}
+  .dl .os{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+  .dl .os svg{width:26px;height:26px}
+  .dl .what{color:var(--m);font-size:14px;margin:0 0 8px;flex:1}
+  .dl .btn{justify-content:center;padding:12px 16px;font-size:15px}
+  .dl .alt{font-size:13px;text-align:center}
+  .sync{background:linear-gradient(135deg,#1c1640,#152a5e);color:#fff;border-radius:28px;padding:44px;display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+  .sync h2{color:#fff}
+  .sync p{color:#c9cdf2}
+  .sync ul{margin:0;padding-left:20px;color:#dfe2ff}
+  .sync li{margin:6px 0}
+  .devices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:40px}
+  .devices span{background:rgba(255,255,255,.08);border-radius:18px;padding:14px 16px}
+  details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
   summary{font-weight:700;cursor:pointer}
-  ol{padding-left:20px;line-height:1.7;color:#333}
-  code{font-size:11px;word-break:break-all;background:#f1f1f6;padding:2px 4px;border-radius:4px}
-  footer{color:var(--m);font-size:13px;margin-top:26px}
-  footer a{color:var(--a)}
+  details p,details ol{color:#333;margin:10px 0 0}
+  code{background:#f1f0fa;padding:2px 6px;border-radius:6px;font-size:13px}
+  footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--m);font-size:14px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+  @media (max-width:860px){
+    .hero .wrap,.sync{grid-template-columns:1fr}
+    .g3{grid-template-columns:1fr 1fr}
+    h1{font-size:36px}
+    nav .links{display:none}
+    .phone{width:240px}
+    .sync{padding:28px}
+  }
+  @media (max-width:560px){.g3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<main>
-  <img class="logo" src="logo.svg" alt="Logo Integrax">
-  <h1>Integrax</h1>
-  <p class="tag">Catat pemasukan, pengeluaran &amp; cashflow dengan simpel.<br>Gratis, tanpa akun, data tersimpan di HP kamu.</p>
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="logo.svg" alt=""><span>integra<b>x</b></span></a>
+  <div class="links"><a href="#fitur">Fitur</a><a href="#sinkron">Sinkron</a><a href="#download">Download</a><a href="#faq">FAQ</a></div>
+</div></nav>
 
-  <div class="btns">
-  <a class="dl" href="https://github.com/Feignaine/integrax/releases/latest/download/Integrax.apk">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
-    Download APK (Android)
-  </a>
-  <a class="dl ios" href="app/">
-    <svg width="20" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>
-    Buka di iPhone
-  </a>
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="pill">Gratis · Tanpa iklan · Bahasa Indonesia</span>
+    <h1>Catat keuangan <span>tanpa ribet</span>, di HP &amp; PC</h1>
+    <p class="lead">Integrax mencatat pemasukan, pengeluaran, budget &amp; cashflow kamu. Tempel notifikasi bank, transaksinya langsung tercatat.
+      Masuk dengan email, datamu otomatis tersinkron di semua perangkat.</p>
+    <div class="cta">
+      <a class="btn primary" id="hero-dl" href="#download">⬇️ Download Integrax</a>
+      <a class="btn ghost" href="app/">Coba di browser</a>
+    </div>
+    <p class="small" id="hero-note" style="margin-top:12px">Tersedia untuk Android, iPhone, Windows, Mac &amp; Linux.</p>
   </div>
-  <div class="meta">Android 8.0+ · ±1,7 MB · versi 1.0 &nbsp;|&nbsp; iPhone/iPad: lewat Safari, tanpa App Store</div>
+  <div class="phone"><img src="screenshot.png" alt="Tampilan beranda Integrax" width="390" height="780"></div>
+</div></header>
 
-  <section class="feat">
-    <div><b>💸 Transaksi</b>Pemasukan, pengeluaran, transfer antar rekening.</div>
-    <div><b>🏦 47 bank</b>Bank konvensional &amp; digital lengkap dengan logo.</div>
-    <div><b>📊 Budget</b>Batas bulanan per kategori + cashflow.</div>
-    <div><b>📥 Notif bank</b>Share/tempel notifikasi, langsung jadi transaksi.</div>
-    <div><b>📴 Offline</b>Tidak perlu internet atau server.</div>
-    <div><b>💾 Backup</b>Ekspor/impor data &amp; CSV.</div>
-  </section>
+<section id="fitur"><div class="wrap">
+  <h2>Semua yang kamu perlu untuk atur uang</h2>
+  <p class="sub">Dibuat simpel untuk dipakai setiap hari.</p>
+  <div class="grid g3 feat">
+    <div class="card"><div class="ic">💸</div><h3>Pemasukan &amp; pengeluaran</h3><p>Catat transaksi, transfer antar rekening, dan bayar tagihan kartu kredit. Bisa dicari &amp; difilter.</p></div>
+    <div class="card"><div class="ic">📥</div><h3>Baca notifikasi bank</h3><p>Salin notifikasi email/SMS/m-banking lalu tempel. Nominal, bank, 4 digit kartu, merchant &amp; kategori terbaca otomatis.</p></div>
+    <div class="card"><div class="ic">🏦</div><h3>47 bank &amp; e-wallet</h3><p>BCA, Mandiri, BRI, BNI, Jago, SeaBank, blu, GoPay, OVO, DANA, dan lainnya, lengkap dengan logo.</p></div>
+    <div class="card"><div class="ic">🎯</div><h3>Budget bulanan</h3><p>Pasang batas per kategori, lihat progresnya, dan dapat peringatan saat hampir lewat.</p></div>
+    <div class="card"><div class="ic">📊</div><h3>Cashflow &amp; kekayaan bersih</h3><p>Grafik 6 bulan, pengeluaran per kategori, saldo semua rekening, dan utang kartu kredit.</p></div>
+    <div class="card"><div class="ic">☁️</div><h3>Sinkron &amp; backup otomatis</h3><p>Masuk dengan email, data tersimpan di cloud dan sama di HP, tablet &amp; komputer.</p></div>
+  </div>
+</div></section>
 
-  <details open>
-    <summary>Cara pasang di Android</summary>
-    <ol>
-      <li>Tekan <b>Download APK</b> di atas.</li>
-      <li>Buka file <b>Integrax.apk</b> dari notifikasi / folder Download.</li>
-      <li>Kalau muncul peringatan, izinkan <b>“Instal aplikasi tidak dikenal”</b> untuk browser kamu.</li>
-      <li>Tekan <b>Instal</b>. Kalau Play Protect bertanya, pilih <b>“Tetap instal”</b> (aplikasi belum di Play Store).</li>
-    </ol>
-  </details>
-  <details>
-    <summary>Cara pasang di iPhone / iPad</summary>
-    <ol>
-      <li>Buka halaman ini di <b>Safari</b>, lalu tekan <b>Buka di iPhone</b>.</li>
-      <li>Tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li>
-      <li>Pilih <b>Tambahkan ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
-      <li>Buka Integrax dari ikon di layar utama. Setelah itu tetap jalan tanpa internet.</li>
-    </ol>
-    <p style="line-height:1.6;color:#333;margin:8px 0 0">Catatan iPhone: notifikasi bank dimasukkan dengan <b>Salin → Tempel</b> (menu “Bagikan → Integrax” hanya ada di Android). Data ikut terhapus kalau ikon Integrax dihapus dari layar utama, jadi rutin <b>Backup</b> dari menu Pengaturan ke iCloud Drive / WhatsApp.</p>
-  </details>
-  <details>
-    <summary>Privasi</summary>
-    <p style="line-height:1.6;color:#333;margin:8px 0 0">Semua data hanya tersimpan di HP kamu. Integrax tidak mengirim data ke server mana pun dan tidak butuh login. Jangan lupa backup berkala dari menu Pengaturan.</p>
-  </details>
+<section id="sinkron" style="padding-top:10px"><div class="wrap">
+  <div class="sync">
+    <div>
+      <h2>Satu akun, semua perangkat</h2>
+      <p>Catat di HP waktu belanja, rekap di laptop malam harinya. Tidak perlu input ulang.</p>
+      <ul>
+        <li>Masuk cukup dengan email dan kode 6 digit, tanpa password.</li>
+        <li>Setiap perubahan otomatis tersimpan ke cloud dan muncul di perangkat lain.</li>
+        <li>Tetap bisa dipakai tanpa internet; sinkron lagi begitu online.</li>
+        <li>Ganti HP? Masuk dengan email yang sama, semua data kembali.</li>
+      </ul>
+    </div>
+    <div class="devices"><span>📱</span><span>💻</span><span>🖥️</span><span>📲</span></div>
+  </div>
+</div></section>
 
-  <footer>
-    Kode sumber terbuka di <a href="https://github.com/Feignaine/integrax">GitHub</a><br>
-    SHA-256 v1.0: <code>e6124d4b68ce0d223dce67f4d6f60d33ccf1ee29ec1158a10b0eff0ce4786124</code>
-  </footer>
-</main>
+<section id="download"><div class="wrap">
+  <h2>Download Integrax</h2>
+  <p class="sub">Pilih perangkatmu. Semua versi gratis dan bisa saling sinkron.</p>
+  <div class="grid g3 dl">
+    <div class="card" data-os="android">
+      <div class="os"><svg viewBox="0 0 24 24" fill="#3DDC84"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.69-.4l-1.86 3.22a11.4 11.4 0 0 0-9.78 0L5.25 5.9a.4.4 0 1 0-.69.4L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>Android</div>
+      <p class="what">Aplikasi APK, Android 8.0 ke atas. Bisa terima "Bagikan → Integrax" dari Gmail &amp; m-banking.</p>
+      <a class="btn primary" href="https://github.com/Feignaine/integrax/releases/latest/download/Integrax.apk">Download APK</a>
+    </div>
+    <div class="card" data-os="ios">
+      <div class="os"><svg viewBox="0 0 24 24" fill="#111"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>iPhone &amp; iPad</div>
+      <p class="what">Buka di Safari → <b>Bagikan</b> → <b>Tambahkan ke Layar Utama</b>. Tampil seperti aplikasi dan jalan tanpa internet.</p>
+      <a class="btn primary" href="app/">Buka Integrax</a>
+    </div>
+    <div class="card" data-os="windows">
+      <div class="os"><svg viewBox="0 0 24 24" fill="#0078D4"><path d="M3 5.5l7.5-1v7H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>Windows</div>
+      <p class="what">Installer untuk Windows 10 &amp; 11 (64-bit).</p>
+      <a class="btn primary" href="https://github.com/Feignaine/integrax/releases/latest/download/Integrax-Setup.exe">Download untuk Windows</a>
+    </div>
+    <div class="card" data-os="mac">
+      <div class="os"><svg viewBox="0 0 24 24" fill="#111"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Mac</div>
+      <p class="what">Untuk Mac Apple Silicon (M1/M2/M3/M4) &amp; Intel, macOS 12 ke atas.</p>
+      <a class="btn primary" href="https://github.com/Feignaine/integrax/releases/latest/download/Integrax-Mac.dmg">Download untuk Mac</a>
+    </div>
+    <div class="card" data-os="linux">
+      <div class="os"><svg viewBox="0 0 24 24" fill="#f5b400"><path d="M12 2c-2 0-3.3 1.7-3.3 4.2 0 1.3.3 2.2-.4 3.4-.9 1.5-2.8 3.6-2.8 6.4 0 .7.1 1.3.4 1.9-.9.4-1.9.9-1.9 1.8 0 1.2 1.9 1.3 3.6 1.8 1.2.4 2 1 2.9 1 .8 0 1.4-.5 1.8-1h1.4c.4.5 1 1 1.8 1 .9 0 1.7-.6 2.9-1 1.7-.5 3.6-.6 3.6-1.8 0-.9-1-1.4-1.9-1.8.3-.6.4-1.2.4-1.9 0-2.8-1.9-4.9-2.8-6.4-.7-1.2-.4-2.1-.4-3.4C15.3 3.7 14 2 12 2z"/></svg>Linux</div>
+      <p class="what">AppImage (semua distro) atau .deb (Ubuntu, Debian, Mint), 64-bit.</p>
+      <a class="btn primary" href="https://github.com/Feignaine/integrax/releases/latest/download/Integrax-Linux.AppImage">Download AppImage</a>
+      <a class="alt" href="https://github.com/Feignaine/integrax/releases/latest/download/Integrax-Linux.deb">atau paket .deb</a>
+    </div>
+    <div class="card" data-os="web">
+      <div class="os"><svg viewBox="0 0 24 24" fill="none" stroke="#5B3DF5" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>Browser</div>
+      <p class="what">Langsung pakai di Chrome, Edge, Firefox atau Safari tanpa install. Bisa dipasang sebagai aplikasi dari menu browser.</p>
+      <a class="btn ghost" href="app/">Buka di browser</a>
+    </div>
+  </div>
+</div></section>
+
+<section id="faq" style="padding-top:10px"><div class="wrap">
+  <h2>Pertanyaan umum</h2>
+  <p class="sub">Cara pasang &amp; hal yang sering ditanyakan.</p>
+  <details><summary>Cara pasang di Android</summary>
+    <ol><li>Tekan <b>Download APK</b>, lalu buka file <b>Integrax.apk</b> dari notifikasi atau folder Download.</li>
+      <li>Kalau diminta, izinkan <b>"Instal aplikasi tidak dikenal"</b> untuk browser kamu.</li>
+      <li>Tekan <b>Instal</b>. Kalau Play Protect bertanya, pilih <b>Detail lainnya → Tetap instal</b> (Integrax belum ada di Play Store).</li></ol></details>
+  <details><summary>Cara pasang di iPhone / iPad</summary>
+    <ol><li>Buka <b>integrax.web.id/app</b> di <b>Safari</b>.</li>
+      <li>Tekan tombol <b>Bagikan</b> (kotak dengan panah ke atas) → <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>.</li>
+      <li>Buka Integrax dari ikon di layar utama. Notifikasi bank dimasukkan dengan <b>Salin → Tempel</b>.</li></ol></details>
+  <details><summary>Windows menampilkan "Windows melindungi PC Anda"</summary>
+    <p>Itu karena Integrax belum punya sertifikat penerbit berbayar. Klik <b>Info selengkapnya</b> → <b>Tetap jalankan</b>.</p></details>
+  <details><summary>Mac bilang aplikasi tidak bisa dibuka</summary>
+    <ol><li>Buka file <b>Integrax-Mac.dmg</b>, seret Integrax ke folder <b>Applications</b>.</li>
+      <li>Buka Integrax sekali (akan ditolak), lalu buka <b>Pengaturan Sistem → Privasi &amp; Keamanan</b> → <b>Tetap Buka</b>.</li>
+      <li>Kalau muncul pesan "rusak", buka Terminal lalu jalankan <code>xattr -cr /Applications/Integrax.app</code>, kemudian buka lagi.</li></ol></details>
+  <details><summary>Cara pakai AppImage di Linux</summary>
+    <p>Klik kanan file → <b>Properties → Permissions → Allow executing</b>, atau jalankan <code>chmod +x Integrax-Linux.AppImage</code>, lalu buka. Pengguna Ubuntu/Debian bisa memakai paket <b>.deb</b>.</p></details>
+  <details><summary>Bagaimana sinkronisasi bekerja?</summary>
+    <p>Di menu <b>Pengaturan → Sinkronisasi &amp; backup cloud</b>, masukkan email lalu kode 6 digit yang dikirim ke email itu. Data di perangkat
+      digabung dengan data di cloud (tidak ada yang hilang). Setelah itu setiap perubahan tersimpan otomatis. Masuk dengan email yang sama
+      di perangkat lain untuk melihat data yang sama.</p></details>
+  <details><summary>Apakah dataku aman?</summary>
+    <p>Integrax bisa dipakai tanpa akun sama sekali; datanya hanya tersimpan di perangkatmu. Kalau kamu mengaktifkan sinkronisasi, data dikirim
+      lewat koneksi terenkripsi (HTTPS) dan disimpan di server Integrax supaya bisa dibuka di perangkat lain. Integrax tidak meminta password
+      atau PIN m-banking dan tidak bisa melakukan transaksi apa pun di rekeningmu. Kamu bisa menghapus data cloud kapan saja dari menu Pengaturan.</p></details>
+  <details><summary>Apakah Integrax gratis?</summary>
+    <p>Ya, gratis dan tanpa iklan. Kode sumbernya terbuka di <a href="https://github.com/Feignaine/integrax">GitHub</a>.</p></details>
+</div></section>
+
+<footer><div class="wrap">
+  <div><b>Integrax</b>: catat keuangan simpel.</div>
+  <div><a href="app/">Buka aplikasi web</a> · <a href="https://github.com/Feignaine/integrax/releases/latest">Semua file rilis</a> · <a href="https://github.com/Feignaine/integrax">GitHub</a></div>
+</div></footer>
+
+<script>
+  // tandai kartu download untuk perangkat yang sedang dipakai & arahkan tombol utama ke sana
+  (function () {
+    var ua = navigator.userAgent, p = navigator.platform || '';
+    var touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    var os = /Android/.test(ua) ? 'android' : (/iPhone|iPad|iPod/.test(ua) || touchMac) ? 'ios'
+      : /Win/.test(p) || /Windows/.test(ua) ? 'windows' : /Mac/.test(p) ? 'mac' : /Linux/.test(p) || /Linux/.test(ua) ? 'linux' : null;
+    if (!os) return;
+    var card = document.querySelector('.dl .card[data-os="' + os + '"]');
+    if (!card) return;
+    card.classList.add('me');
+    card.parentNode.insertBefore(card, card.parentNode.firstChild);
+    var link = card.querySelector('.btn');
+    var hero = document.getElementById('hero-dl');
+    var names = { android: 'Android', ios: 'iPhone', windows: 'Windows', mac: 'Mac', linux: 'Linux' };
+    hero.href = link.getAttribute('href');
+    hero.textContent = (os === 'ios' ? '📲 Buka Integrax untuk ' : '⬇️ Download untuk ') + names[os];
+    document.getElementById('hero-note').innerHTML = 'Perangkat lain? <a href="#download">Lihat semua versi</a>.';
+  })();
+</script>
 </body>
 </html>

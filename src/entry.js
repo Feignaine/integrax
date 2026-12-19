@@ -45,6 +45,7 @@ const ready = (async () => {
     store.run("INSERT INTO users(id,email,name,pw_hash,pw_salt,is_admin) VALUES(1,'','Saya','-','-',0)");
   }
   store.initUserData(1, true);
+  await require('./cloud').init({ store, save, idbGet, idbSet });   // sinkron cloud (bila sudah masuk)
   await save(true);
 })();
 
@@ -90,7 +91,7 @@ window.fetch = async (input, init = {}) => {
   let body = {};
   if (init.body) { try { body = JSON.parse(init.body); } catch {} }
   const out = await app.handle({ method, url: u.pathname + u.search, headers: init.headers || {}, body });
-  if (method !== 'GET') scheduleSave();
+  if (method !== 'GET') { scheduleSave(); window.IntegraxCloud?.changed(); }
   return new Response(out.body ?? '', { status: out.status, headers: out.headers });
 };
 
@@ -104,7 +105,7 @@ async function shareFile(name, data, mime, isBase64 = false) {
   const blob = new Blob([isBase64 ? unb64(data) : data], { type: mime });
   // iPhone / browser HP: lembar "Bagikan" (Simpan ke File, iCloud, WhatsApp); kalau tidak ada, unduh biasa
   const file = new File([blob], name, { type: mime });
-  if (navigator.canShare?.({ files: [file] })) {
+  if (!window.IntegraxDesktop && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: name }); return; }
     catch (e) { if (e?.name === 'AbortError') return; }
   }
@@ -145,6 +146,7 @@ window.IntegraxNative = {
         data: b64(globalThis.__INTEGRAX_DB.bytes()), recursive: true }).catch(() => {});
     }
     await idbSet('db', bytes);
+    await idbSet('restored', true);   // bila sinkron aktif: data ini menggantikan isi cloud
     location.reload();
   },
   async shareText(name, text, mime = 'text/plain') { await shareFile(name, text, mime); },

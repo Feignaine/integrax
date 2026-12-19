@@ -1,0 +1,153 @@
+// Integrax Cloud: masuk dengan email + kode, lalu sinkron otomatis (saat dibuka, setelah ada perubahan, saat
+// aplikasi kembali dibuka, dan berkala). Dipakai app.js lewat window.IntegraxCloud.
+const sync = require('./sync');
+
+const URL_BASE = (globalThis.INTEGRAX_SYNC_URL || 'https://integrax-sync.siegcles.workers.dev').replace(/\/$/, '');
+const KEY = 'cloud';
+const EVERY = 60 * 1000;
+
+let env;            // { store, save, idbGet, idbSet }
+let st = {};        // { token, email, epoch, version, hash, last, error, forceReplace }
+let running = null, again = false, timer = null;
+const listeners = new Set();
+
+const ERR = {
+  'bad-email': 'Alamat email tidak valid', 'wait': 'Tunggu sebentar sebelum minta kode lagi',
+  'too-many': 'Terlalu banyak percobaan. Coba lagi nanti', 'expired': 'Kode sudah kedaluwarsa, minta kode baru',
+  'wrong-code': 'Kode salah', 'bad-code': 'Kode harus 6 digit', 'email-unavailable': 'Pengiriman email belum diaktifkan di server',
+  'email-failed': 'Email gagal dikirim, coba lagi', 'signed-out': 'Sesi berakhir, silakan masuk lagi',
+  'too-large': 'Data terlalu besar untuk disimpan di cloud', 'server': 'Server sedang bermasalah',
+};
+
+function deviceName() {
+  const ua = navigator.userAgent;
+  const os = window.IntegraxDesktop ? ({ win32: 'Windows', darwin: 'Mac', linux: 'Linux' }[window.IntegraxDesktop.platform] || 'PC')
+    : /iPhone/.test(ua) ? 'iPhone' : /iPad|Macintosh.*Mobile/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Perangkat';
+  const kind = window.IntegraxNative?.native ? 'aplikasi' : window.IntegraxDesktop ? 'aplikasi PC' : 'web';
+  return `${os} (${kind})`;
+}
+
+async function call(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (auth) headers.Authorization = 'Bearer ' + st.token;
+  let res;
+  try { res = await fetch(URL_BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); }
+  catch { const e = new Error('Tidak ada koneksi internet'); e.offline = true; throw e; }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = new Error(ERR[data.error] || data.error || 'HTTP ' + res.status);
+    e.status = res.status; e.code = data.error; e.data = data;
+    if (data.error === 'wait' && data.wait) e.message = `Tunggu ${data.wait} detik sebelum minta kode lagi`;
+    throw e;
+  }
+  return data;
+}
+
+async function persist() { await env.idbSet(KEY, { ...st }); emit(); }
+function publicState() {
+  return { signedIn: !!st.token, email: st.email || '', last: st.last || null, error: st.error || '',
+    syncing: !!running, version: st.version || 0 };
+}
+function emit() { const s = publicState(); for (const f of [...listeners]) { try { f(s); } catch {} } }
+
+async function hash(obj) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(obj))));
+  return Array.from(b.subarray(0, 12), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** Satu putaran sinkron. Aman dipanggil kapan saja; panggilan bersamaan digabung. */
+function syncNow() {
+  if (!st.token) return Promise.resolve(publicState());
+  if (running) { again = true; return running; }
+  running = (async () => {
+    emit();
+    try {
+      for (let round = 0; round < 5; round++) {
+        let changed = 0;
+        const pulled = await call('/sync' + (st.epoch && !st.forceReplace ? '?have=' + (st.version || 0) : ''));
+        if (st.forceReplace) {
+          st.epoch = sync.randomSid();       // pulihkan backup: data di HP ini menggantikan isi cloud
+        } else if (pulled.data) {
+          const replace = !!(st.epoch && pulled.epoch && pulled.epoch !== st.epoch);
+          changed = sync.merge(pulled.data, { replace });
+          st.epoch = pulled.epoch;
+        } else if (!pulled.unchanged) {
+          st.epoch = st.epoch || pulled.epoch || sync.randomSid();
+        }
+        st.version = pulled.version;
+        if (changed) { await env.save(true); window.dispatchEvent(new CustomEvent('integrax:synced', { detail: { changed } })); }
+
+        const data = sync.exportData();
+        const h = await hash(data);
+        const cloudSame = pulled.unchanged ? h === st.hash : pulled.data ? h === (await hash(pulled.data)) : false;
+        if (cloudSame && !st.forceReplace) { st.hash = h; break; }
+        try {
+          const r = await call('/sync', { method: 'PUT', body: { base: st.version || 0, epoch: st.epoch, data, device: deviceName() } });
+          st.version = r.version; st.hash = h; st.forceReplace = false;
+          break;
+        } catch (e) {
+          if (e.status !== 409) throw e;   // perangkat lain baru saja menyimpan → ambil & gabung lagi
+          if (st.forceReplace) st.version = e.data?.version || 0;
+          else st.version = -1;            // paksa ambil data lengkap
+        }
+      }
+      st.last = Date.now(); st.error = '';
+    } catch (e) {
+      if (e.status === 401) { st.token = ''; st.error = 'Sesi berakhir, silakan masuk lagi'; }
+      else st.error = e.message;
+    } finally {
+      running = null;
+      await persist();
+    }
+    if (again) { again = false; return syncNow(); }
+    return publicState();
+  })();
+  return running;
+}
+
+function schedule(ms = 4000) {
+  if (!st.token) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => syncNow(), ms);
+}
+
+async function init(e) {
+  env = e;
+  sync.setup(env.store);
+  st = (await env.idbGet(KEY)) || {};
+  // data yang baru dipulihkan dari backup menggantikan isi cloud
+  if (await env.idbGet('restored')) { await env.idbSet('restored', null); if (st.token) st.forceReplace = true; }
+  await env.save(true);
+  if (st.token) schedule(500);
+  setInterval(() => { if (st.token && !document.hidden) syncNow(); }, EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(300); });
+  window.addEventListener('online', () => schedule(300));
+}
+
+window.IntegraxCloud = {
+  url: URL_BASE,
+  state: publicState,
+  onChange(f) { listeners.add(f); return () => listeners.delete(f); },
+  async start(email) { return call('/auth/start', { method: 'POST', body: { email }, auth: false }); },
+  async verify(email, code) {
+    const r = await call('/auth/verify', { method: 'POST', body: { email, code, device: deviceName() }, auth: false });
+    st = { token: r.token, email: r.email, epoch: null, version: 0, hash: null, last: null, error: '' };
+    await persist();
+    return syncNow();
+  },
+  syncNow,
+  changed: () => schedule(),
+  async account() { return call('/me'); },
+  async removeDevice(id) { return call('/me/devices/' + id, { method: 'DELETE' }); },
+  async logout() {
+    try { await call('/auth/logout', { method: 'POST' }); } catch {}
+    st = {}; await persist();
+  },
+  async deleteCloud() {
+    await call('/me', { method: 'DELETE' });
+    st = {}; await persist();
+  },
+};
+
+module.exports = { init };

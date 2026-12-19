@@ -3,12 +3,13 @@
 </p>
 
 <h1 align="center">Integrax</h1>
-<p align="center"><b>Pencatat pemasukan, pengeluaran & cashflow untuk Android & iPhone, dengan pembaca notifikasi bank.</b><br>
-100% offline: semua data tersimpan di HP-mu, tanpa akun, tanpa server, tanpa iklan.</p>
+<p align="center"><b>Pencatat pemasukan, pengeluaran & cashflow untuk Android, iPhone, Windows, Mac & Linux, dengan pembaca notifikasi bank.</b><br>
+Jalan tanpa internet, tanpa iklan. Sinkron antar perangkat opsional: cukup masuk dengan email.</p>
 
 <p align="center">
-  <a href="https://feignaine.github.io/integrax/"><b>⬇️ Halaman download</b></a> ·
-  <a href="https://feignaine.github.io/integrax/app/"><b>📱 Versi iPhone (web)</b></a>
+  <a href="https://feignaine.github.io/integrax/"><b>🌐 Website & download</b></a> ·
+  <a href="https://feignaine.github.io/integrax/app/"><b>📱 Versi web / iPhone</b></a> ·
+  <a href="../../releases/latest"><b>⬇️ Semua file rilis</b></a>
 </p>
 
 ---
@@ -30,6 +31,8 @@
 - **Transaksi**: pemasukan, pengeluaran, transfer antar-akun (termasuk bayar tagihan CC), filter & pencarian.
 - **Budget bulanan per kategori** dengan progress bar dan peringatan saat mendekati / melebihi budget.
 - **Dashboard**: kekayaan bersih, ringkasan bulanan, grafik cashflow 6 bulan, pengeluaran per kategori.
+- **Sinkronisasi & backup cloud** (opsional): masuk dengan email + kode 6 digit, lalu data otomatis sama di semua
+  perangkat. Tetap bisa dipakai offline; perubahan digabung per baris saat online lagi.
 - **Backup**:
   - otomatis harian di HP (7 hari terakhir)
   - **Backup sekarang** ke Google Drive / WhatsApp dan **Pulihkan dari file** (juga untuk pindah HP)
@@ -50,10 +53,16 @@ di Safari, lalu **Bagikan → Tambahkan ke Layar Utama**. Setelah dibuka sekali,
 Bedanya dengan Android: notifikasi bank dimasukkan lewat salin–tempel (tidak ada menu "Bagikan → Integrax"),
 dan tidak ada backup otomatis harian, jadi rutin **Backup** manual dari Pengaturan.
 
+**Windows / Mac / Linux:** unduh dari [Releases](../../releases/latest): `Integrax-Setup.exe`, `Integrax-Mac.dmg`
+(Apple Silicon & Intel), `Integrax-Linux.AppImage` atau `Integrax-Linux.deb`. Aplikasi belum bertanda tangan resmi:
+di Windows pilih **Info selengkapnya → Tetap jalankan**; di Mac buka **Pengaturan Sistem → Privasi & Keamanan → Tetap Buka**.
+
 ## Privasi
 
-- Tidak ada login, akun, analitik, atau iklan. Data keuangan **tidak pernah dikirim ke mana pun**. Semua
-  pengolahan (termasuk pembacaan notifikasi) terjadi di HP.
+- Tanpa analitik dan iklan. Tanpa sinkronisasi, data keuangan **tidak pernah dikirim ke mana pun**. Semua
+  pengolahan (termasuk pembacaan notifikasi) terjadi di perangkat.
+- Kalau kamu menyalakan sinkronisasi, salinan data dikirim lewat HTTPS ke server Integrax (Cloudflare) supaya bisa
+  dibuka di perangkat lain. Data cloud bisa dihapus kapan saja dari **Pengaturan**.
 - Izin yang diminta: tidak ada izin khusus. Integrax tidak membaca SMS / notifikasi secara otomatis; kamu
   sendiri yang menempel atau membagikan teksnya.
 - Data ikut terhapus jika aplikasi di-uninstall, jadi **simpan backup** secara berkala.
@@ -68,6 +77,10 @@ berjalan **di dalam aplikasi**:
 ```
 core/            tampilan (public/), logika & parser notifikasi bank (src/), tes parser
 src/entry.js     server lokal di dalam aplikasi, penyimpanan, backup, bagikan → Integrax
+src/sync.js      mesin sinkron (sid/mtime lewat trigger SQLite, gabung per baris)
+src/cloud.js     masuk email + sinkron otomatis ke sync-server
+sync-server/     Cloudflare Worker + D1 untuk akun & simpanan cloud
+desktop/         aplikasi PC (Electron); dibuild otomatis oleh GitHub Actions
 src/shims/       pengganti modul Node (express, node:sqlite, fs, crypto) untuk Android
 build-web.js     versi web offline (PWA): manifest + service worker
 docs/            halaman download + docs/app (hasil npm run web) untuk GitHub Pages
@@ -81,6 +94,7 @@ npm ci
 npm test            # tes parser notifikasi bank
 npm run apk         # -> dist/Integrax-<versi>.apk
 npm run web         # -> docs/app (versi web/iPhone, ditayangkan GitHub Pages)
+cd desktop && npm ci && npm run dist   # aplikasi PC untuk OS yang sedang dipakai
 ```
 
 Kebutuhan build:

@@ -14,3 +14,7 @@ android/.gradle/
 android/local.properties
 android/app/src/main/assets/public/
 android/capacitor-cordova-android-plugins/build/
+desktop/www/
+desktop/release/
+.wrangler/
+.dev.vars

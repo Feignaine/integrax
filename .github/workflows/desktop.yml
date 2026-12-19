@@ -1,0 +1,55 @@
+# Build aplikasi PC (Windows, macOS, Linux) lalu lampirkan ke rilis GitHub.
+# Jalankan dari tab Actions → "Aplikasi PC" → Run workflow (isi tag rilis, mis. v1.1), atau otomatis saat tag v* di-push.
+name: Aplikasi PC
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag rilis tujuan (mis. v1.1)
+        required: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+          - os: ubuntu-latest
+            target: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pasang dependensi
+        run: npm ci
+      - name: Tes
+        run: npm test
+      - name: Pasang dependensi aplikasi PC
+        working-directory: desktop
+        run: npm ci
+      - name: Build
+        working-directory: desktop
+        run: npm run dist:${{ matrix.target }}
+      - name: Lampirkan ke rilis
+        shell: bash
+        working-directory: desktop/release
+        run: |
+          ls -la
+          files=$(ls Integrax-Setup.exe Integrax-Mac.dmg Integrax-Linux.AppImage Integrax-Linux.deb 2>/dev/null || true)
+          test -n "$files"
+          gh release upload "$TAG" $files --clobber -R "$GITHUB_REPOSITORY"
