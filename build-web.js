@@ -17,8 +17,8 @@ fs.cpSync(WWW, OUT, { recursive: true });
 // manifest: alamat relatif agar jalan di sub-folder (mis. /integrax/app/)
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
   name: 'Integrax', short_name: 'Integrax', id: './', start_url: './', scope: './', display: 'standalone',
-  description: 'Catat pemasukan, pengeluaran & cashflow. Data tersimpan di HP kamu.',
-  background_color: '#f5f6fb', theme_color: '#5b3df5', lang: 'id',
+  description: 'Track income, expenses, and cash flow. Data is stored on your device.',
+  background_color: '#f5f6fb', theme_color: '#5b3df5', lang: 'en',
   icons: [
     { src: 'icon-512.png', type: 'image/png', sizes: '512x512', purpose: 'any' },
     { src: 'icon-180.png', type: 'image/png', sizes: '180x180', purpose: 'any' },

@@ -355,6 +355,84 @@ async function renderCloudHistory(box) {
   }));
 }
 
+// ================================================================= konverter mata uang realtime
+function renderCurrencyConverter(el) {
+  const currencies = [
+    ['IDR', 'Indonesian Rupiah'], ['USD', 'US Dollar'], ['EUR', 'Euro'],
+    ['SGD', 'Singapore Dollar'], ['MYR', 'Malaysian Ringgit'],
+    ['JPY', 'Japanese Yen'], ['AUD', 'Australian Dollar'], ['GBP', 'British Pound']
+  ];
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('mt.currency') || '{}'); } catch (_) { return {}; } })();
+  el.innerHTML = `<div class="row spread" style="margin-bottom:10px">
+      <h2 style="margin:0">💱 Currency converter</h2>
+      <span class="muted small" id="fx-status">Realtime rate</span>
+    </div>
+    <div class="row" style="gap:8px;align-items:end">
+      <div style="flex:1;min-width:150px"><label>Amount</label><input id="fx-amount" inputmode="decimal" value="${esc(saved.amount || '1000000')}" placeholder="0"></div>
+      <div style="flex:1;min-width:120px"><label>From</label><select id="fx-from">${currencies.map(([c, n]) => `<option value="${c}" ${saved.from === c || (!saved.from && c === 'IDR') ? 'selected' : ''}>${c} — ${n}</option>`).join('')}</select></div>
+      <button type="button" class="btn" id="fx-swap" title="Swap currencies" aria-label="Swap currencies">⇄</button>
+      <div style="flex:1;min-width:120px"><label>To</label><select id="fx-to">${currencies.map(([c, n]) => `<option value="${c}" ${saved.to === c || (!saved.to && c === 'USD') ? 'selected' : ''}>${c} — ${n}</option>`).join('')}</select></div>
+    </div>
+    <div id="fx-result" style="margin-top:12px"><span class="muted small">Loading live rate…</span></div>`;
+
+  let timer = 0;
+  const amountEl = $('#fx-amount', el);
+  const fromEl = $('#fx-from', el);
+  const toEl = $('#fx-to', el);
+  const statusEl = $('#fx-status', el);
+  const resultEl = $('#fx-result', el);
+
+  async function convert() {
+    const amount = Number(amountEl.value.replace(/[,\s]/g, '').replace(',', '.'));
+    const from = fromEl.value, to = toEl.value;
+    try { localStorage.setItem('mt.currency', JSON.stringify({ amount: amountEl.value, from, to })); } catch (_) {}
+    if (!Number.isFinite(amount) || amount < 0) {
+      resultEl.innerHTML = '<span class="muted small">Enter an amount</span>';
+      return;
+    }
+    if (from === to) {
+      statusEl.textContent = '1:1';
+      resultEl.innerHTML = `<b class="mid">${formatCurrency(amount, to)}</b>`;
+      return;
+    }
+    statusEl.textContent = 'Updating…';
+    try {
+      const response = await fetch(`https://api.frankfurter.app/latest?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const rate = data.rates?.[to];
+      if (!Number.isFinite(rate)) throw new Error('Rate unavailable');
+      const converted = amount * rate;
+      statusEl.textContent = `Updated ${new Date(data.date).toLocaleDateString(window.IntegraxI18n?.enLocale?.() || 'en-US')}`;
+      resultEl.innerHTML = `<b class="mid">${formatCurrency(converted, to)}</b>
+        <div class="muted small" style="margin-top:4px">1 ${from} = ${formatRate(rate)} ${to}</div>`;
+    } catch (error) {
+      statusEl.textContent = 'Offline';
+      resultEl.innerHTML = '<span class="muted small">Live rate unavailable. Check your internet connection.</span>';
+    }
+  }
+
+  function formatCurrency(value, code) {
+    return new Intl.NumberFormat(window.IntegraxI18n?.enLocale?.() || 'en-US', {
+      style: 'currency', currency: code, maximumFractionDigits: code === 'IDR' || code === 'JPY' ? 0 : 2
+    }).format(value);
+  }
+  function formatRate(rate) {
+    return new Intl.NumberFormat(window.IntegraxI18n?.enLocale?.() || 'en-US', {
+      maximumFractionDigits: rate < 0.01 ? 6 : rate < 1 ? 4 : 2
+    }).format(rate);
+  }
+
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(convert, 350); };
+  amountEl.addEventListener('input', schedule);
+  fromEl.addEventListener('change', schedule);
+  toEl.addEventListener('change', schedule);
+  $('#fx-swap', el).addEventListener('click', () => {
+    const from = fromEl.value; fromEl.value = toEl.value; toEl.value = from; schedule();
+  });
+  convert();
+}
+
 // ================================================================= notifikasi pengingat
 async function scheduleReminders() {
   if (!OFFLINE || authSt.site === 'admin') return;
@@ -392,6 +470,11 @@ async function scheduleReminders() {
     const hero = root.querySelector('.grid.g2');   // di bawah kartu kekayaan & ringkasan bulan
     if (hero) hero.after(box); else root.prepend(box);
     renderInsights(box);
+    const currency = document.createElement('div');
+    currency.className = 'card';
+    currency.style.marginTop = '14px';
+    box.after(currency);
+    renderCurrencyConverter(currency);
     if (!scheduleReminders.done) { scheduleReminders.done = true; scheduleReminders(); }
   };
   // Pengaturan: kunci aplikasi & aturan kategori

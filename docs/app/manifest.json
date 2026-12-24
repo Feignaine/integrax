@@ -5,10 +5,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "description": "Catat pemasukan, pengeluaran & cashflow. Data tersimpan di HP kamu.",
+  "description": "Track income, expenses, and cash flow. Data is stored on your device.",
   "background_color": "#f5f6fb",
   "theme_color": "#5b3df5",
-  "lang": "id",
+  "lang": "en",
   "icons": [
     {
       "src": "icon-512.png",

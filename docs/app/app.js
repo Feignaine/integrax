@@ -4,18 +4,20 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rp = (n, sign = false) => {
   const v = Math.round(Number(n) || 0);
-  const s = 'Rp ' + Math.abs(v).toLocaleString('id-ID');
+  const locale = window.IntegraxI18n?.enLocale?.() || 'id-ID';
+  const s = 'Rp ' + Math.abs(v).toLocaleString(locale);
   return v < 0 ? '−' + s : (sign && v > 0 ? '+' + s : s);
 };
 const pad = (n) => String(n).padStart(2, '0');
 const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const thisMonth = () => nowLocal().slice(0, 7);
-const monthName = (ym) => new Date(ym + '-01T00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-const dayName = (d) => new Date(d.slice(0, 10) + 'T00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const monthName = (ym) => new Date(ym + '-01T00:00').toLocaleDateString(window.IntegraxI18n?.enLocale?.() || 'id-ID', { month: 'long', year: 'numeric' });
+const dayName = (d) => new Date(d.slice(0, 10) + 'T00:00').toLocaleDateString(window.IntegraxI18n?.enLocale?.() || 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-const TYPE_LABEL = { bank: 'Rekening Bank', debit_card: 'Kartu Debit', ewallet: 'E-Wallet', cash: 'Tunai', credit_card: 'Kartu Kredit' };
+const T = (text) => window.IntegraxI18n?.t(text) || text;
+const TYPE_LABEL = { bank: T('Rekening Bank'), debit_card: T('Kartu Debit'), ewallet: 'E-Wallet', cash: T('Tunai'), credit_card: T('Kartu Kredit') };
 const TYPE_ICON = { bank: '🏦', debit_card: '💳', ewallet: '📱', cash: '💵', credit_card: '💳' };
-const TX_LABEL = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Transfer' };
+const TX_LABEL = { income: T('Pemasukan'), expense: T('Pengeluaran'), transfer: T('Transfer') };
 
 /** Versi aplikasi Android offline: data di HP, tanpa login/server (lihat mobile/). */
 const OFFLINE = !!window.INTEGRAX_OFFLINE;
@@ -165,8 +167,8 @@ function cashflowChart(data) {
 }
 function shortNum(v) {
   if (v >= 1e9) return (v / 1e9).toFixed(1).replace('.0', '') + 'M';
-  if (v >= 1e6) return (v / 1e6).toFixed(1).replace('.0', '') + 'jt';
-  if (v >= 1e3) return Math.round(v / 1e3) + 'rb';
+  if (v >= 1e6) return (v / 1e6).toFixed(1).replace('.0', '') + (window.IntegraxI18n?.locale === 'en' ? 'M' : 'jt');
+  if (v >= 1e3) return Math.round(v / 1e3) + (window.IntegraxI18n?.locale === 'en' ? 'K' : 'rb');
   return String(Math.round(v));
 }
 function monthPicker(id) {
@@ -1598,4 +1600,8 @@ async function startApp() {
   await guard(async () => { const m = await api('/meta'); state.banks = m.banks; state.providers = m.providers; });
   show(state.view || 'dashboard');
 }
+window.addEventListener('integrax:language', () => {
+  window.IntegraxI18n?.apply(document.body);
+  if (typeof show === 'function' && state?.view) show(state.view);
+});
 startApp();

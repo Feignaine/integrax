@@ -160,6 +160,14 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 .brand-lockup img { border-radius: 16px; box-shadow: 0 10px 30px rgba(91,61,245,.35); }
 .brand-lockup .wordmark { font-size: 28px; }
 .topright { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
+.language-switch {
+  position: fixed; right: 14px; bottom: 14px; z-index: 100;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--card); box-shadow: var(--shadow);
+}
+.language-switch label { font-size: 12px; color: var(--muted); }
+.language-switch select { width: 58px; padding: 5px 6px; border: 0; background: transparent; font-weight: 700; }
 .userchip { display: flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer; padding: 4px 10px 4px 4px; border-radius: 99px; font-weight: 600; }
 .userchip:hover, .logout:hover { background: var(--bg); }
 .logout { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 6px 8px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
