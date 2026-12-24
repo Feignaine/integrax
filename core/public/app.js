@@ -14,10 +14,9 @@ const thisMonth = () => nowLocal().slice(0, 7);
 const monthName = (ym) => new Date(ym + '-01T00:00').toLocaleDateString(window.IntegraxI18n?.enLocale?.() || 'id-ID', { month: 'long', year: 'numeric' });
 const dayName = (d) => new Date(d.slice(0, 10) + 'T00:00').toLocaleDateString(window.IntegraxI18n?.enLocale?.() || 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-const T = (text) => window.IntegraxI18n?.t(text) || text;
-const TYPE_LABEL = { bank: T('Rekening Bank'), debit_card: T('Kartu Debit'), ewallet: 'E-Wallet', cash: T('Tunai'), credit_card: T('Kartu Kredit') };
+const TYPE_LABEL = { bank: 'Rekening Bank', debit_card: 'Kartu Debit', ewallet: 'E-Wallet', cash: 'Tunai', credit_card: 'Kartu Kredit' };
 const TYPE_ICON = { bank: '🏦', debit_card: '💳', ewallet: '📱', cash: '💵', credit_card: '💳' };
-const TX_LABEL = { income: T('Pemasukan'), expense: T('Pengeluaran'), transfer: T('Transfer') };
+const TX_LABEL = { income: 'Pemasukan', expense: 'Pengeluaran', transfer: 'Transfer' };
 
 /** Versi aplikasi Android offline: data di HP, tanpa login/server (lihat mobile/). */
 const OFFLINE = !!window.INTEGRAX_OFFLINE;

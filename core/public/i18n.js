@@ -1,6 +1,6 @@
 // Integrax language switch. English is the default; Indonesian remains available.
 (function () {
-  const storageKey = 'integrax.language';
+  const storageKey = 'integrax.language.v2';
   let saved = 'en';
   try { saved = localStorage.getItem(storageKey) || 'en'; } catch (_) {}
   if (!['en', 'id'].includes(saved)) saved = 'en';
